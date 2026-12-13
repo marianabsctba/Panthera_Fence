@@ -1,0 +1,10 @@
+{
+  "name": "panthera-fence",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "exemplos": "node ferramentas/montar-exemplos.js",
+    "teste": "node ferramentas/testar.js",
+    "servir": "node ferramentas/servir.js"
+  }
+}

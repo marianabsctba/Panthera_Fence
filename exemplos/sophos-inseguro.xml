@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration APIVersion="2000.1" IPS_CAT_VER="1">
+  <AdminSettings>
+    <HostnameSettings>
+      <HostName>xgs-matriz</HostName>
+    </HostnameSettings>
+    <WebAdminSettings>
+      <HTTPSport>4444</HTTPSport>
+      <UserPortalHTTPSPort>443</UserPortalHTTPSPort>
+    </WebAdminSettings>
+    <LoginSecurity>
+      <BlockLogin>Disable</BlockLogin>
+    </LoginSecurity>
+    <PasswordComplexitySettings>
+      <PasswordComplexityCheck>Disable</PasswordComplexityCheck>
+    </PasswordComplexitySettings>
+  </AdminSettings>
+  <Zone>
+    <Name>LAN</Name>
+    <Type>LAN</Type>
+    <ApplianceAccess>
+      <AdminServices><HTTPS>HTTPS</HTTPS><SSH>SSH</SSH></AdminServices>
+      <NetworkServices><DNS>DNS</DNS><Ping>Ping</Ping></NetworkServices>
+    </ApplianceAccess>
+  </Zone>
+  <Zone>
+    <Name>WAN</Name>
+    <Type>WAN</Type>
+    <ApplianceAccess>
+      <AdminServices><HTTPS>HTTPS</HTTPS></AdminServices>
+      <OtherServices><UserPortal>UserPortal</UserPortal><SSLVPN>SSLVPN</SSLVPN></OtherServices>
+      <NetworkServices><Ping>Ping</Ping></NetworkServices>
+    </ApplianceAccess>
+  </Zone>
+  <Interface>
+    <Name>Port1</Name>
+    <NetworkZone>LAN</NetworkZone>
+    <IPAddress>172.16.16.16</IPAddress>
+    <Netmask>255.255.255.0</Netmask>
+  </Interface>
+  <Interface>
+    <Name>Port2</Name>
+    <NetworkZone>WAN</NetworkZone>
+    <IPAddress>198.51.100.2</IPAddress>
+    <Netmask>255.255.255.252</Netmask>
+  </Interface>
+  <IPHost>
+    <Name>SRV-ERP</Name>
+    <IPFamily>IPv4</IPFamily>
+    <HostType>IP</HostType>
+    <IPAddress>172.16.16.50</IPAddress>
+  </IPHost>
+  <FirewallRule>
+    <Name>RDP do ERP</Name>
+    <Description>acesso do fornecedor</Description>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <PolicyType>Network</PolicyType>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Disable</LogTraffic>
+      <SourceZones><Zone>WAN</Zone></SourceZones>
+      <DestinationZones><Zone>LAN</Zone></DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <Services><Service>RDP</Service></Services>
+      <IntrusionPrevention>None</IntrusionPrevention>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule>
+    <Name>Internet</Name>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <PolicyType>Network</PolicyType>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Enable</LogTraffic>
+      <SourceZones><Zone>LAN</Zone></SourceZones>
+      <DestinationZones><Zone>WAN</Zone></DestinationZones>
+      <Schedule>All The Time</Schedule>
+    </NetworkPolicy>
+  </FirewallRule>
+  <FirewallRule>
+    <Name>Internet sem log</Name>
+    <IPFamily>IPv4</IPFamily>
+    <Status>Enable</Status>
+    <PolicyType>Network</PolicyType>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Disable</LogTraffic>
+      <SourceZones><Zone>LAN</Zone></SourceZones>
+      <DestinationZones><Zone>WAN</Zone></DestinationZones>
+      <Schedule>All The Time</Schedule>
+      <Services><Service>HTTPS</Service></Services>
+    </NetworkPolicy>
+  </FirewallRule>
+  <NATRule>
+    <Name>DNAT RDP</Name>
+    <Status>Enable</Status>
+    <OriginalSourceNetworks><Network>Any</Network></OriginalSourceNetworks>
+    <OriginalServices><Service>RDP</Service></OriginalServices>
+    <TranslatedDestination>SRV-ERP</TranslatedDestination>
+    <TranslatedSource>Original</TranslatedSource>
+    <TranslatedService>Original</TranslatedService>
+  </NATRule>
+  <SNMPCommunity>
+    <Name>public</Name>
+    <IPAddress>0.0.0.0</IPAddress>
+  </SNMPCommunity>
+  <IPSecProfile>
+    <Name>Filial antiga</Name>
+    <KeyExchange>IKEv1</KeyExchange>
+    <Phase1>
+      <EncryptionAlgorithm1>3DES</EncryptionAlgorithm1>
+      <AuthenticationAlgorithm1>MD5</AuthenticationAlgorithm1>
+      <DHGroup>2(DH1024)</DHGroup>
+    </Phase1>
+  </IPSecProfile>
+</Configuration>
