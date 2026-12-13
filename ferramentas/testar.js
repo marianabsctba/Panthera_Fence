@@ -30,7 +30,7 @@ conferir('máscara de ENC', !mascarar('set psksecret ENC abcdef123456').includes
 conferir('máscara em XML', !mascarar('<pre-shared-key>segredo123</pre-shared-key>').includes('segredo123'));
 
 // Detecção.
-const esperado = { 'mikrotik-inseguro.rsc': 'mikrotik', 'mikrotik-endurecido.rsc': 'mikrotik', 'fortigate-inseguro.conf': 'fortigate', 'pfsense-inseguro.xml': 'pfsense', 'opnsense-inseguro.xml': 'opnsense', 'sophos-inseguro.xml': 'sophos', 'checkpoint-inseguro/gaia.txt': 'checkpoint', 'checkpoint-inseguro/regras.json': 'checkpoint', 'paloalto-inseguro.xml': 'paloalto', 'asa-inseguro.cfg': 'asa' };
+const esperado = { 'mikrotik-inseguro.rsc': 'mikrotik', 'mikrotik-endurecido.rsc': 'mikrotik', 'fortigate-inseguro.conf': 'fortigate', 'pfsense-inseguro.xml': 'pfsense', 'opnsense-inseguro.xml': 'opnsense', 'ipfire-inseguro.txt': 'ipfire', 'sophos-inseguro.xml': 'sophos', 'checkpoint-inseguro/gaia.txt': 'checkpoint', 'checkpoint-inseguro/regras.json': 'checkpoint', 'paloalto-inseguro.xml': 'paloalto', 'asa-inseguro.cfg': 'asa' };
 for (const [n, f] of Object.entries(esperado)) conferir(`detecta ${n}`, detectar(exemplo(n)) === f);
 let erroBinario = false;
 try { detectar('\0\x01\x02lixo'); } catch { erroBinario = true; }
@@ -104,6 +104,15 @@ conferir('ASA: RDP pelo NAT da interface passa na ACL', asRdp.decisao === 'passa
 conferir('ASA: SMB da internet cai no deny', as.modelo.simular({ origem: ip('203.0.113.9'), destino: ip('10.50.0.30'), protocolo: 'tcp', porta: 445, entrada: 'outside' }).decisao === 'bloqueia');
 conferir('ASA: versão lida', as.modelo.equipamento.versao === '9.12.4');
 
+// IPFire.
+const ipf = analisar(exemplo('ipfire-inseguro.txt'));
+for (const id of ['IF-SSH-WAN', 'IF-WEB-WAN', 'IF-SSH-SENHA', 'IF-SSH-TUNEL', 'IF-ENCAMINHAMENTO-LIBERADO', 'GE-NAT-PORTA-PERIGOSA']) conferir(`IPFire: ${id}`, ids(ipf).has(id));
+conferir('IPFire: RDP da internet passa pelo DNAT', ipf.modelo.simular({ origem: ip('203.0.113.9'), destino: 'equipamento', protocolo: 'tcp', porta: 3389, entrada: 'RED' }).decisao === 'passa');
+conferir('IPFire: porta qualquer da RED bloqueada', ipf.modelo.simular({ origem: ip('203.0.113.9'), destino: 'equipamento', protocolo: 'tcp', porta: 9999, entrada: 'RED' }).decisao === 'bloqueia');
+const ipfSmb = ipf.modelo.simular({ origem: ip('10.40.0.50'), destino: ip('10.40.0.17'), protocolo: 'tcp', porta: 445, entrada: 'GREEN' });
+conferir('IPFire: notebook da TI chega no SMB pelo objeto', ipfSmb.decisao === 'passa' && ipfSmb.regra?.chave === 2);
+conferir('IPFire: SMB da internet bloqueado', ipf.modelo.simular({ origem: ip('203.0.113.9'), destino: ip('10.40.0.17'), protocolo: 'tcp', porta: 445, entrada: 'RED' }).decisao === 'bloqueia');
+
 // Línguas: todo texto de achado muda quando a língua muda.
 const chaves = (l) => Object.keys(TEXTOS[l]).sort().join(',');
 for (const l of LINGUAS) conferir(`textos da tela completos em ${l}`, chaves(l) === chaves('pt'));
@@ -143,6 +152,14 @@ function tar(nome, conteudo) {
 const pacote = tar('API-123/Entities.xml', exemplo('sophos-inseguro.xml'));
 conferir('abre .tar do Sophos', detectar(await abrir(new Uint8Array(pacote))) === 'sophos');
 conferir('abre .tar.gz do Sophos', detectar(await abrir(new Uint8Array(gzipSync(pacote)))) === 'sophos');
+
+// Backup .ipf do IPFire: tar.gz com /var/ipfire.
+const partesIf = exemplo('ipfire-inseguro.txt').split(/^### \/(.+)$/m).slice(1);
+const tarIf = [];
+for (let i = 0; i < partesIf.length; i += 2) tarIf.push(tar(partesIf[i], partesIf[i + 1].replace(/^\n/, '')).subarray(0, -1024));
+tarIf.push(tar('var/ipfire/backup/lixo.bin', 'x'), Buffer.alloc(1024));
+const textoIpf = await abrir(new Uint8Array(gzipSync(Buffer.concat(tarIf))));
+conferir('abre backup .ipf do IPFire', detectar(textoIpf) === 'ipfire' && ids(analisar(textoIpf)).has('IF-SSH-WAN'));
 
 // Nada de travessão nos textos do projeto.
 const TRAVESSAO = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`);

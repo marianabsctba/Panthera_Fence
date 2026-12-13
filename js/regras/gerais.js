@@ -15,6 +15,7 @@ const ONDE_CORRIGIR = {
   sophos: (r) => tr(`Rules and policies > Firewall rules: edite ou desative a regra "${r.id}".`, `Rules and policies > Firewall rules: edit or turn off rule "${r.id}".`, `Rules and policies > Firewall rules: edita o desactiva la regla "${r.id}".`),
   checkpoint: (r) => `mgmt_cli set access-rule layer "${r.camada ?? 'Network'}" rule-number ${r.id} enabled false\nmgmt_cli publish\n# ${tr('ou no SmartConsole: Security Policies > Access Control, regra', 'or in SmartConsole: Security Policies > Access Control, rule', 'o en SmartConsole: Security Policies > Access Control, regla')} ${r.id}`,
   paloalto: (r) => `configure\nset rulebase security rules "${r.id}" disabled yes\ncommit`,
+  ipfire: (r) => tr(`Firewall > Firewall Rules: edite ou desative a regra ${r.chave} (${r.id}).`, `Firewall > Firewall Rules: edit or turn off rule ${r.chave} (${r.id}).`, `Firewall > Firewall Rules: edita o desactiva la regla ${r.chave} (${r.id}).`),
   asa: (r) => `configure terminal\nno ${r.comando}\n# ${tr('ou troque any pelos endereços e portas que precisam passar', 'or replace any with the addresses and ports that need to pass', 'o cambia any por las direcciones y puertos que necesitan pasar')}`,
 };
 

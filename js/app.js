@@ -13,7 +13,7 @@ import { t } from './textos.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const COMO = [['mikrotik', 'MikroTik'], ['fortigate', 'FortiGate'], ['pfsense', 'pfSense'], ['opnsense', 'OPNsense'], ['sophos', 'Sophos Firewall'], ['checkpoint', 'Check Point'], ['paloalto', 'Palo Alto Networks'], ['asa', 'Cisco ASA']];
+const COMO = [['mikrotik', 'MikroTik'], ['fortigate', 'FortiGate'], ['pfsense', 'pfSense'], ['opnsense', 'OPNsense'], ['ipfire', 'IPFire'], ['sophos', 'Sophos Firewall'], ['checkpoint', 'Check Point'], ['paloalto', 'Palo Alto Networks'], ['asa', 'Cisco ASA']];
 
 let entradas = null; // [{ nome, texto }] do que foi aberto, para refazer a análise ao trocar de língua
 let resultado = null;

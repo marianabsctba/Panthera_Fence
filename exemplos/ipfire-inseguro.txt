@@ -1,0 +1,36 @@
+### /var/ipfire/main/settings
+HOSTNAME=ipfire
+DOMAINNAME=exemplo.lan
+### /var/ipfire/ethernet/settings
+CONFIG_TYPE=1
+GREEN_DEV=green0
+GREEN_ADDRESS=10.40.0.1
+GREEN_NETMASK=255.255.255.0
+GREEN_NETADDRESS=10.40.0.0
+RED_DEV=red0
+RED_TYPE=STATIC
+RED_ADDRESS=203.0.113.60
+RED_NETMASK=255.255.255.0
+### /var/ipfire/remote/settings
+ENABLE_SSH=on
+ENABLE_SSH_PASSWORDS=on
+ENABLE_SSH_KEYS=on
+ENABLE_SSH_PORTFW=on
+SSH_PORT=off
+SSH_AGENT_FORWARDING=off
+### /var/ipfire/firewall/settings
+POLICY=MODE2
+POLICY1=MODE2
+### /var/ipfire/fwhosts/customhosts
+1,notebook-ti,ip,10.40.0.50/255.255.255.255,
+### /var/ipfire/fwhosts/customnetworks
+1,servidores,10.40.0.16,255.255.255.240,
+### /var/ipfire/fwhosts/customservices
+1,SMB,445,TCP,BLANK
+### /var/ipfire/firewall/input
+1,ACCEPT,INPUTFW,ON,std_net_src,ALL,ipfire,RED1,,TCP,,,ON,,,TGT_PORT,222,SSH de fora
+2,ACCEPT,INPUTFW,ON,std_net_src,ALL,ipfire,RED1,,TCP,,,ON,,,TGT_PORT,444,Painel de casa,ON
+### /var/ipfire/firewall/config
+1,ACCEPT,FORWARDFW,ON,std_net_src,ALL,tgt_addr,10.40.0.20/32,,TCP,,,ON,,,TGT_PORT,3389,RDP do servidor,,,,,,,,,,,,ON,RED1,3389,dnat
+2,ACCEPT,FORWARDFW,ON,cust_host_src,notebook-ti,cust_net_tgt,servidores,,TCP,,,ON,,,cust_srv,SMB,TI nos servidores,ON
+3,ACCEPT,FORWARDFW,,std_net_src,ALL,std_net_tgt,GREEN,,,,,,,,,,teste antigo

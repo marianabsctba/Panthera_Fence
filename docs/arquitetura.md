@@ -12,6 +12,7 @@ Fabricantes:
 | FortiGate (FortiOS 6 e 7) | backup de configuração em texto (`.conf`), sem senha de cifra |
 | pfSense (CE e Plus) | `config.xml` do backup, sem cifra |
 | OPNsense | `config.xml` do backup, sem cifra (mesmo leitor do pfSense) |
+| IPFire | backup `.ipf` (tar.gz). `js/arquivo.js` tira dele só os arquivos de `/var/ipfire` que interessam e junta num texto, com `### /var/ipfire/<arquivo>` antes de cada um; as regras são `chave,campo0,campo1,...` em `firewall/input`, `firewall/config` e `firewall/outgoing` |
 | Sophos Firewall (SFOS) | `Entities.xml` da exportação de configuração, ou o `.tar` que a contém |
 | Check Point (Gaia R80 em diante) | `show configuration` do clish e/ou a base de regras em JSON do `mgmt_cli`; os dois juntos viram um modelo só |
 | Palo Alto (PAN-OS) | `running-config.xml` |
@@ -58,11 +59,11 @@ arquivo(s) ──► detectar fabricante ──► leitor do fabricante ──�
 - **Condição que não sei avaliar não casa.** Regras com condições que dependem do estado em execução (listas dinâmicas, horário, camada 7) são tratadas como não casando, e o resultado da simulação avisa que é provável, não certo.
 - **Segredos nunca aparecem inteiros.** Senha, chave e comunidade SNMP aparecem mascaradas na tela e no relatório.
 - **Três línguas no mesmo código.** O texto do achado nasce na língua escolhida, em vez de passar por um dicionário de chaves: assim cada frase fica junto da lógica que a monta, com a concordância certa em cada língua.
-- **Publicado por regra ou por NAT.** MikroTik, FortiGate, pfSense, OPNsense e Sophos publicam serviço por redirecionamento, e a verificação geral olha o NAT. Check Point, Palo Alto e ASA também liberam direto na regra (`publicaPorRegra`), então a verificação de porta perigosa olha as regras que vêm da internet, sem repetir o que o NAT já apontou.
+- **Publicado por regra ou por NAT.** MikroTik, FortiGate, pfSense, OPNsense, IPFire e Sophos publicam serviço por redirecionamento, e a verificação geral olha o NAT. Check Point, Palo Alto e ASA também liberam direto na regra (`publicaPorRegra`), então a verificação de porta perigosa olha as regras que vêm da internet, sem repetir o que o NAT já apontou.
 - **IPv6 fica para depois.** Regras só de IPv6 aparecem na lista, mas não entram na simulação.
 
 ## Limites conhecidos
 
-- Os leitores de FortiGate, Sophos, OPNsense, Check Point, Palo Alto e Cisco ASA seguem o formato documentado e foram testados com arquivos de exemplo escritos à mão. Arquivos reais de versões diferentes podem trazer campos que o leitor ignora.
+- Os leitores de FortiGate, Sophos, OPNsense, IPFire, Check Point, Palo Alto e Cisco ASA seguem o formato documentado e foram testados com arquivos de exemplo escritos à mão. Arquivos reais de versões diferentes podem trazer campos que o leitor ignora.
 - A lista de falhas conhecidas por versão é curta e cobre só as exploradas em massa. Não substitui o boletim do fabricante.
 - VDOMs do FortiGate: a configuração é lida como se fosse uma VDOM só. No Palo Alto, só o primeiro vsys. No Check Point, só a camada exportada.

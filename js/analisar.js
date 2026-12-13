@@ -7,6 +7,7 @@ import { pareceSophos, lerSophos } from './leitores/sophos.js';
 import { pareceCheckpoint, lerCheckpoint } from './leitores/checkpoint.js';
 import { parecePaloAlto, lerPaloAlto } from './leitores/paloalto.js';
 import { pareceAsa, lerAsa } from './leitores/asa.js';
+import { pareceIpfire, lerIpfire } from './leitores/ipfire.js';
 import { verificarMikrotik } from './regras/mikrotik.js';
 import { verificarFortigate } from './regras/fortigate.js';
 import { verificarPfsense } from './regras/pfsense.js';
@@ -14,6 +15,7 @@ import { verificarSophos } from './regras/sophos.js';
 import { verificarCheckpoint } from './regras/checkpoint.js';
 import { verificarPaloAlto } from './regras/paloalto.js';
 import { verificarAsa } from './regras/asa.js';
+import { verificarIpfire } from './regras/ipfire.js';
 import { verificarGerais } from './regras/gerais.js';
 import { nota, ordenar } from './achado.js';
 import { tr } from './i18n.js';
@@ -27,10 +29,11 @@ export const FABRICANTES = {
   checkpoint: { nome: 'Check Point', parece: pareceCheckpoint, ler: lerCheckpoint, verificar: verificarCheckpoint, varios: true },
   paloalto: { nome: 'Palo Alto', parece: parecePaloAlto, ler: lerPaloAlto, verificar: verificarPaloAlto },
   asa: { nome: 'Cisco ASA', parece: pareceAsa, ler: lerAsa, verificar: verificarAsa },
+  ipfire: { nome: 'IPFire', parece: pareceIpfire, ler: lerIpfire, verificar: verificarIpfire },
 };
 
 // Ordem importa: XML e JSON primeiro, porque o texto deles pode conter "/ip" ou "set " em algum campo.
-const ORDEM = ['pfsense', 'opnsense', 'sophos', 'paloalto', 'checkpoint', 'fortigate', 'asa', 'mikrotik'];
+const ORDEM = ['ipfire', 'pfsense', 'opnsense', 'sophos', 'paloalto', 'checkpoint', 'fortigate', 'asa', 'mikrotik'];
 
 export class ErroDeLeitura extends Error {}
 
@@ -50,9 +53,9 @@ export function detectar(texto) {
       'El archivo parece binario o cifrado. En FortiGate, haz el backup sin contraseña; en Sophos, usa la exportación de configuración (no el backup .bkp); en Palo Alto, exporta running-config.xml.'));
   }
   throw new ErroDeLeitura(tr(
-    'Não reconheci o fabricante. O Fence lê MikroTik, FortiGate, pfSense, OPNsense, Sophos Firewall, Check Point, Palo Alto e Cisco ASA. Veja abaixo como exportar cada um.',
-    'Could not recognize the vendor. Fence reads MikroTik, FortiGate, pfSense, OPNsense, Sophos Firewall, Check Point, Palo Alto and Cisco ASA. See below how to export each one.',
-    'No reconocí el fabricante. Fence lee MikroTik, FortiGate, pfSense, OPNsense, Sophos Firewall, Check Point, Palo Alto y Cisco ASA. Mira abajo cómo exportar cada uno.'));
+    'Não reconheci o fabricante. O Fence lê MikroTik, FortiGate, pfSense, OPNsense, IPFire, Sophos Firewall, Check Point, Palo Alto e Cisco ASA. Veja abaixo como exportar cada um.',
+    'Could not recognize the vendor. Fence reads MikroTik, FortiGate, pfSense, OPNsense, IPFire, Sophos Firewall, Check Point, Palo Alto and Cisco ASA. See below how to export each one.',
+    'No reconocí el fabricante. Fence lee MikroTik, FortiGate, pfSense, OPNsense, IPFire, Sophos Firewall, Check Point, Palo Alto y Cisco ASA. Mira abajo cómo exportar cada uno.'));
 }
 
 // entrada: texto, ou lista de { nome, texto }. Vários arquivos só para o Check Point (Gaia + regras).

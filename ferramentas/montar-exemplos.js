@@ -11,6 +11,7 @@ const ORDEM = [
   'fortigate-inseguro.conf',
   'pfsense-inseguro.xml',
   'opnsense-inseguro.xml',
+  'ipfire-inseguro.txt',
   'sophos-inseguro.xml',
   'checkpoint-inseguro',
   'paloalto-inseguro.xml',
