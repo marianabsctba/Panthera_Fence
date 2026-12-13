@@ -4,6 +4,8 @@ Auditor de configuração de firewall e roteador que roda inteiro no navegador. 
 
 **Powered by Mariana BS**
 
+**No ar:** https://marianabsctba.github.io/Panthera_Fence/
+
 Nada sai do computador. A página tem uma Content-Security-Policy com `connect-src 'none'`: depois de carregada, ela não consegue abrir conexão nenhuma. Senhas, chaves e comunidades SNMP aparecem mascaradas na tela e no relatório.
 
 ## O que faz
