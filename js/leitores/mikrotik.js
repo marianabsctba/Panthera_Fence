@@ -2,6 +2,7 @@
 
 import { lerFaixa, ehPrivado, lerPortas, faixaContem, ipParaNumero } from '../rede.js';
 import { casaFaixas, casaServico } from '../simulador.js';
+import { tr, lin, qualquer } from '../i18n.js';
 
 const COMANDOS = new Set(['add', 'set', 'remove', 'unset', 'move', 'disable', 'enable']);
 
@@ -207,10 +208,10 @@ function normalizarRegra(r) {
     servicos: [{ protocolo: proto.startsWith('!') ? 'qualquer' : proto, portas }],
     condicoes: extras + (proto.startsWith('!') ? ` protocol=${proto}` : '') + (origem.ilegivel || destino.ilegivel ? ' ilegivel' : ''),
     daInternet: !entrada || /wan|ether1|pppoe/i.test(entrada) ? (['input', 'forward'].includes(p.chain) ? true : null) : false,
-    textoEntrada: entrada || 'qualquer',
-    textoOrigem: p['src-address'] ?? p['src-address-list'] ? `${p['src-address'] ?? ''}${p['src-address-list'] ? ` lista ${p['src-address-list']}` : ''}`.trim() : 'qualquer',
-    textoDestino: p['dst-address'] ?? p['dst-address-list'] ? `${p['dst-address'] ?? ''}${p['dst-address-list'] ? ` lista ${p['dst-address-list']}` : ''}`.trim() : 'qualquer',
-    textoServico: `${proto}${p['dst-port'] ? ` ${p['dst-port']}` : ''}`,
+    textoEntrada: entrada || qualquer(),
+    textoOrigem: p['src-address'] ?? p['src-address-list'] ? `${p['src-address'] ?? ''}${p['src-address-list'] ? ` ${tr('lista', 'list', 'lista')} ${p['src-address-list']}` : ''}`.trim() : qualquer(),
+    textoDestino: p['dst-address'] ?? p['dst-address-list'] ? `${p['dst-address'] ?? ''}${p['dst-address-list'] ? ` ${tr('lista', 'list', 'lista')} ${p['dst-address-list']}` : ''}`.trim() : qualquer(),
+    textoServico: `${proto === 'qualquer' ? qualquer() : proto}${p['dst-port'] ? ` ${p['dst-port']}` : ''}`,
   };
 }
 
@@ -331,7 +332,7 @@ function avaliarCadeia(modelo, cadeia, pacote, ctx, profundidade = 0) {
     if (!casaRegra(modelo, bruta, pacote, ctx)) continue;
     const acao = bruta.props.action ?? 'accept';
     const regra = modelo.regras[bruta.indice];
-    ctx.passos.push(`linha ${bruta.linha}: ${acao}${bruta.props.comment ? ` (${bruta.props.comment})` : ''}`);
+    ctx.passos.push(`${lin(bruta.linha)}: ${acao}${bruta.props.comment ? ` (${bruta.props.comment})` : ''}`);
     if (acao === 'accept') return { decisao: 'passa', regra };
     if (['drop', 'reject', 'tarpit'].includes(acao)) return { decisao: 'bloqueia', regra };
     if (acao === 'return') return null;
@@ -354,7 +355,7 @@ export function simular(modelo, pacote) {
     const nat = modelo.bruto.natBruto.find((r) => r.props.chain === 'dstnat' && ['dst-nat', 'netmap'].includes(r.props.action) && casaRegra(modelo, r, pacote, ctxNat));
     if (nat && nat.props['to-addresses']) {
       const novo = ipParaNumero(nat.props['to-addresses'].split('-')[0]);
-      ctx.passos.push(`linha ${nat.linha}: redireciona para ${nat.props['to-addresses']}${nat.props['to-ports'] ? `:${nat.props['to-ports']}` : ''}`);
+      ctx.passos.push(`${lin(nat.linha)}: ${tr('redireciona para', 'forwards to', 'redirige a')} ${nat.props['to-addresses']}${nat.props['to-ports'] ? `:${nat.props['to-ports']}` : ''}`);
       ctx.dstnat = true;
       ctx.destinoIp = novo;
       ctx.saida = novo === null ? null : interfacePorIp(modelo, novo);
@@ -372,7 +373,7 @@ export function simular(modelo, pacote) {
   }
   const r = avaliarCadeia(modelo, cadeia, pacote, ctx);
   if (r) return { ...r, padrao: false, incerto: ctx.incerto, passos: ctx.passos, cadeia };
-  ctx.passos.push(`nenhuma regra da cadeia ${cadeia} casou: o RouterOS aceita por padrão`);
+  ctx.passos.push(tr(`nenhuma regra da cadeia ${cadeia} casou: o RouterOS aceita por padrão`, `no rule in chain ${cadeia} matched: RouterOS accepts by default`, `ninguna regla de la cadena ${cadeia} coincidió: RouterOS acepta por defecto`));
   return { decisao: 'passa', regra: null, padrao: true, incerto: ctx.incerto, passos: ctx.passos, cadeia };
 }
 

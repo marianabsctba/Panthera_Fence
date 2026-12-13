@@ -2,6 +2,7 @@
 
 import { lerFaixa, lerPortas, faixaContem, ipParaNumero, ehPrivado, QUALQUER } from '../rede.js';
 import { casaFaixas, casaServico } from '../simulador.js';
+import { tr, lin } from '../i18n.js';
 
 function palavras(linha) {
   const saida = [];
@@ -355,7 +356,8 @@ export function simular(modelo, pacote) {
     if (!vip) return simularLocal(modelo, pacote);
     destinoIp = ipParaNumero(vip.mapeado.split('-')[0]);
     if (vip.portforward && vip.mappedport) p = { ...pacote, porta: Number(vip.mappedport.split('-')[0]) || pacote.porta };
-    passos.push(`linha ${vip.linha}: VIP ${vip.nome} leva para ${vip.mapeado}${vip.mappedport ? `:${vip.mappedport}` : ''}`);
+    const para = `${vip.mapeado}${vip.mappedport ? `:${vip.mappedport}` : ''}`;
+    passos.push(`${lin(vip.linha)}: VIP ${vip.nome} ${tr('leva para', 'maps to', 'lleva a')} ${para}`);
   } else destinoIp = pacote.destino;
   const saida = destinoIp === null ? null : ifacePorIp(modelo, destinoIp);
   for (const r of modelo.regras) {
@@ -372,10 +374,10 @@ export function simular(modelo, pacote) {
       continue;
     }
     if (r.condicoes.includes('schedule') || r.condicoes.includes('ilegivel')) incerto = true;
-    passos.push(`linha ${r.linha}: política ${r.id}${r.descricao ? ` (${r.descricao})` : ''}, ${r.acao === 'aceitar' ? 'aceita' : 'nega'}`);
+    passos.push(`${lin(r.linha)}: ${tr('política', 'policy', 'política')} ${r.id}${r.descricao ? ` (${r.descricao})` : ''}, ${r.acao === 'aceitar' ? tr('aceita', 'accept', 'acepta') : tr('nega', 'deny', 'deniega')}`);
     return { decisao: r.acao === 'aceitar' ? 'passa' : 'bloqueia', regra: r, padrao: false, incerto, passos, cadeia: 'encaminhado' };
   }
-  passos.push('nenhuma política casou: o FortiGate nega por padrão');
+  passos.push(tr('nenhuma política casou: o FortiGate nega por padrão', 'no policy matched: FortiGate denies by default', 'ninguna política coincidió: FortiGate deniega por defecto'));
   return { decisao: 'bloqueia', regra: null, padrao: true, incerto, passos, cadeia: 'encaminhado' };
 }
 
@@ -387,7 +389,7 @@ function simularLocal(modelo, pacote) {
     if (!l.intf.includes('any') && !l.intf.includes(pacote.entrada)) continue;
     if (!casaFaixas(l.origem.faixas, pacote.origem)) continue;
     if (!casaServico(l.servicos, pacote)) continue;
-    passos.push(`linha ${l.linha}: local-in-policy ${l.acao === 'accept' ? 'aceita' : 'nega'}`);
+    passos.push(`${lin(l.linha)}: local-in-policy ${l.acao === 'accept' ? tr('aceita', 'accept', 'acepta') : tr('nega', 'deny', 'deniega')}`);
     if (l.acao !== 'accept') return { decisao: 'bloqueia', regra: { linha: l.linha }, padrao: false, incerto: l.origem.incerto, passos, cadeia: 'local' };
     break;
   }
@@ -397,7 +399,7 @@ function simularLocal(modelo, pacote) {
     const s = portas[nome];
     if (!s) continue;
     if (s.protocolo === pacote.protocolo && (s.protocolo === 'icmp' || s.porta === pacote.porta)) {
-      passos.push(`linha ${it.linhaAcesso}: allowaccess ${nome} na interface ${it.nome}`);
+      passos.push(`${lin(it.linhaAcesso)}: allowaccess ${nome} ${tr('na interface', 'on interface', 'en la interfaz')} ${it.nome}`);
       return { decisao: 'passa', regra: { linha: it.linhaAcesso, id: `allowaccess ${nome}` }, padrao: false, incerto: false, passos, cadeia: 'local', servico: nome };
     }
   }
@@ -406,11 +408,11 @@ function simularLocal(modelo, pacote) {
     const porta = Number(ssl.sets.port?.[0]) || 443;
     const ifs = ssl.sets['source-interface'] ?? [];
     if (pacote.protocolo === 'tcp' && pacote.porta === porta && ifs.includes(pacote.entrada)) {
-      passos.push(`linha ${ssl.linhas.port ?? ssl.linha}: VPN SSL escuta na porta ${porta}`);
+      passos.push(`${lin(ssl.linhas.port ?? ssl.linha)}: ${tr('VPN SSL escuta na porta', 'SSL VPN listens on port', 'VPN SSL escucha en el puerto')} ${porta}`);
       return { decisao: 'passa', regra: { linha: ssl.linha, id: 'VPN SSL' }, padrao: false, incerto: false, passos, cadeia: 'local', servico: 'sslvpn' };
     }
   }
-  passos.push(`a interface ${pacote.entrada} não aceita esse serviço de gerência`);
+  passos.push(tr(`a interface ${pacote.entrada} não aceita esse serviço de gerência`, `interface ${pacote.entrada} does not allow this management service`, `la interfaz ${pacote.entrada} no acepta este servicio de gestión`));
   return { decisao: 'bloqueia', regra: null, padrao: true, incerto: false, passos, cadeia: 'local' };
 }
 

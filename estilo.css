@@ -34,6 +34,10 @@ code { font-family: var(--mono); font-size: .92em; color: var(--rosa-claro); }
 
 .topo { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; }
 .marca { font-weight: 900; letter-spacing: .32em; font-size: 13px; color: var(--rosa); }
+.topo-dir { display: flex; align-items: center; gap: 16px; }
+.linguas { display: flex; gap: 2px; }
+.linguas button { background: none; border: 1px solid transparent; color: var(--apagado); padding: 4px 8px; border-radius: 6px; font-size: 13px; }
+.linguas button[aria-pressed='true'] { color: var(--texto); border-color: var(--linha); }
 .link { background: none; border: 0; color: var(--apagado); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .link:hover { color: var(--texto); }
 
@@ -115,8 +119,8 @@ h1::after { content: ''; display: block; width: 84px; height: 8px; background: v
 .selo.info, i.info { background: var(--info); }
 .rotulo { font-size: 12px; color: var(--apagado); text-transform: uppercase; letter-spacing: .12em; font-weight: 700; margin: 14px 0 6px; }
 .evidencia { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.evidencia li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; font: 12.5px/1.5 var(--mono); }
-.evidencia span { color: var(--apagado); text-align: right; }
+.evidencia li { display: grid; grid-template-columns: max-content 1fr; gap: 10px; background: var(--fundo); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; font: 12.5px/1.5 var(--mono); }
+.evidencia span { color: var(--apagado); text-align: right; white-space: nowrap; min-width: 56px; }
 .evidencia code { color: var(--texto); word-break: break-all; font-size: 12.5px; }
 .correcao { position: relative; }
 .correcao pre { margin: 0; background: var(--rosa-fundo); border: 1px solid #4a1636; border-radius: 10px; padding: 12px 14px; padding-right: 86px; font: 12.5px/1.55 var(--mono); color: #ffd6ee; white-space: pre-wrap; word-break: break-word; }
@@ -163,7 +167,7 @@ h1::after { content: ''; display: block; width: 84px; height: 8px; background: v
   .cabeca { gap: 18px; }
   .nota { width: 110px; height: 110px; border-width: 6px; }
   .nota b { font-size: 40px; }
-  .evidencia li { grid-template-columns: 48px 1fr; }
+  .evidencia li { grid-template-columns: max-content 1fr; }
   #sim-origem, #sim-destino { width: 140px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -3,6 +3,7 @@
 import { lerXml, filho, filhos, texto, buscar, mapaDeFins } from '../xml.js';
 import { lerFaixa, lerPortas, faixaContem, ipParaNumero, QUALQUER } from '../rede.js';
 import { casaFaixas, casaServico } from '../simulador.js';
+import { tr, lin, qualquer } from '../i18n.js';
 
 export function pareceSophos(t) {
   const inicio = t.slice(0, 3000);
@@ -25,21 +26,21 @@ const SERVICOS_PADRAO = {
 
 // Serviço de acesso ao equipamento -> porta.
 export const ACESSO_EQUIPAMENTO = {
-  HTTPS: { nome: 'administração web', liberado: 'liberada', protocolo: 'tcp', porta: 4444, sev: 'alta' },
-  SSH: { nome: 'SSH', protocolo: 'tcp', porta: 22, sev: 'alta' },
-  UserPortal: { nome: 'portal do usuário', protocolo: 'tcp', porta: 443, sev: 'alta' },
-  SSLVPN: { nome: 'VPN SSL', liberado: 'liberada', protocolo: 'tcp', porta: 8443, sev: 'media' },
-  DNS: { nome: 'DNS', protocolo: 'udp', porta: 53, sev: 'alta' },
-  SNMP: { nome: 'SNMP', protocolo: 'udp', porta: 161, sev: 'alta' },
-  WebProxy: { nome: 'proxy web', protocolo: 'tcp', porta: 3128, sev: 'critica' },
-  SMTPRelay: { nome: 'relay de e-mail', protocolo: 'tcp', porta: 25, sev: 'alta' },
-  Ping: { nome: 'ping', protocolo: 'icmp', porta: 0, sev: 'info' },
+  HTTPS: { nome: ['administração web', 'web administration', 'administración web'], liberado: 'liberada', protocolo: 'tcp', porta: 4444, sev: 'alta' },
+  SSH: { nome: ['SSH', 'SSH', 'SSH'], protocolo: 'tcp', porta: 22, sev: 'alta' },
+  UserPortal: { nome: ['portal do usuário', 'user portal', 'portal del usuario'], protocolo: 'tcp', porta: 443, sev: 'alta' },
+  SSLVPN: { nome: ['VPN SSL', 'SSL VPN', 'VPN SSL'], liberado: 'liberada', protocolo: 'tcp', porta: 8443, sev: 'media' },
+  DNS: { nome: ['DNS', 'DNS', 'DNS'], protocolo: 'udp', porta: 53, sev: 'alta' },
+  SNMP: { nome: ['SNMP', 'SNMP', 'SNMP'], protocolo: 'udp', porta: 161, sev: 'alta' },
+  WebProxy: { nome: ['proxy web', 'web proxy', 'proxy web'], protocolo: 'tcp', porta: 3128, sev: 'critica' },
+  SMTPRelay: { nome: ['relay de e-mail', 'mail relay', 'relay de correo'], protocolo: 'tcp', porta: 25, sev: 'alta' },
+  Ping: { nome: ['ping', 'ping', 'ping'], protocolo: 'icmp', porta: 0, sev: 'info' },
 };
 
 export function lerSophos(fonte) {
   const doc = lerXml(fonte);
   const raiz = filho(doc, 'Configuration');
-  if (!raiz) throw new Error('arquivo sem o elemento <Configuration>');
+  if (!raiz) throw new Error(tr('arquivo sem o elemento <Configuration>', 'file without a <Configuration> element', 'archivo sin el elemento <Configuration>'));
   const linhas = fonte.split(/\r?\n/);
   const todos = (nome) => buscar(raiz, nome);
 
@@ -186,10 +187,10 @@ export function lerSophos(fonte) {
       zonasDestino: zDestino,
       protecao,
       ipv6: texto(no, 'IPFamily') === 'IPv6',
-      textoEntrada: ehQualquer(zOrigem) ? 'qualquer zona' : zOrigem.join(', '),
-      textoOrigem: ehQualquer(nOrigem) ? 'qualquer' : nOrigem.join(', '),
-      textoDestino: ehQualquer(nDestino) ? 'qualquer' : nDestino.join(', '),
-      textoServico: ehQualquer(sv) ? 'qualquer' : sv.join(', '),
+      textoEntrada: ehQualquer(zOrigem) ? tr('qualquer zona', 'any zone', 'cualquier zona') : zOrigem.join(', '),
+      textoOrigem: ehQualquer(nOrigem) ? qualquer() : nOrigem.join(', '),
+      textoDestino: ehQualquer(nDestino) ? qualquer() : nDestino.join(', '),
+      textoServico: ehQualquer(sv) ? qualquer() : sv.join(', '),
     };
   });
 
@@ -255,7 +256,7 @@ export function simular(modelo, pacote) {
   if (pacote.destino === 'equipamento') {
     const n = modelo.nat.find((x) => x.ativa && casaServico(x.servicos, pacote));
     if (n) {
-      passos.push(`linha ${n.linha}: NAT ${n.descricao} leva para ${n.destinoInterno}`);
+      passos.push(`${lin(n.linha)}: NAT ${n.descricao} ${tr('leva para', 'maps to', 'lleva a')} ${n.destinoInterno}`);
       destinoIp = n.alvoFaixa.de;
       viaNat = true;
     } else {
@@ -265,11 +266,11 @@ export function simular(modelo, pacote) {
         if (!info) continue;
         const porta = portaDoAcesso(modelo, s);
         if (info.protocolo === pacote.protocolo && (info.protocolo === 'icmp' || porta === pacote.porta)) {
-          passos.push(`linha ${zona.linhaAcesso}: a zona ${zona.nome} tem acesso a ${info.nome}`);
+          passos.push(`${lin(zona.linhaAcesso)}: ${tr(`a zona ${zona.nome} tem acesso a`, `zone ${zona.nome} has access to`, `la zona ${zona.nome} tiene acceso a`)} ${tr(...info.nome)}`);
           return { decisao: 'passa', regra: { linha: zona.linhaAcesso, id: `acesso ${s}` }, padrao: false, incerto: false, passos, cadeia: 'local', servico: s };
         }
       }
-      passos.push(`a zona ${pacote.entrada} não tem acesso a esse serviço do equipamento`);
+      passos.push(tr(`a zona ${pacote.entrada} não tem acesso a esse serviço do equipamento`, `zone ${pacote.entrada} has no access to this device service`, `la zona ${pacote.entrada} no tiene acceso a este servicio del equipo`));
       return { decisao: 'bloqueia', regra: null, padrao: true, incerto: false, passos, cadeia: 'local' };
     }
   }
@@ -288,9 +289,9 @@ export function simular(modelo, pacote) {
       continue;
     }
     if (r.condicoes) incerto = true;
-    passos.push(`linha ${r.linha}: regra "${r.id}" ${r.acao === 'aceitar' ? 'aceita' : 'bloqueia'}`);
+    passos.push(`${lin(r.linha)}: ${tr('regra', 'rule', 'regla')} "${r.id}" ${r.acao === 'aceitar' ? tr('aceita', 'accepts', 'acepta') : tr('bloqueia', 'drops', 'bloquea')}`);
     return { decisao: r.acao === 'aceitar' ? 'passa' : 'bloqueia', regra: r, padrao: false, incerto, passos, cadeia: 'encaminhado' };
   }
-  passos.push('nenhuma regra casou: o Sophos descarta por padrão');
+  passos.push(tr('nenhuma regra casou: o Sophos descarta por padrão', 'no rule matched: Sophos drops by default', 'ninguna regla coincidió: Sophos descarta por defecto'));
   return { decisao: 'bloqueia', regra: null, padrao: true, incerto, passos, cadeia: 'encaminhado' };
 }

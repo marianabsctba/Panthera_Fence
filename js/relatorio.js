@@ -1,6 +1,8 @@
 // Relatório em Markdown, com segredos mascarados (a evidência já vem mascarada).
 
-import { NOME_SEVERIDADE, SEVERIDADES } from './achado.js';
+import { SEVERIDADES } from './achado.js';
+import { lingua, LOCALE } from './i18n.js';
+import { t } from './textos.js';
 
 export function contagem(achados) {
   const c = Object.fromEntries(SEVERIDADES.map((s) => [s, 0]));
@@ -12,28 +14,29 @@ export function relatorioMarkdown(resultado, nomeArquivo = '') {
   const { modelo, achados, nota } = resultado;
   const e = modelo.equipamento;
   const c = contagem(achados);
-  const data = new Date().toLocaleString('pt-BR');
+  const data = new Date().toLocaleString(LOCALE[lingua()]);
+  const resumo = SEVERIDADES.filter((s) => c[s]).map((s) => `${c[s]} ${t(`sev_${s}`).toLowerCase()}`).join(', ') || t('relNenhum');
   const linhas = [
-    `# Panthera Fence: relatório de ${e.nome || e.fabricante}`,
+    `# ${t('relTitulo', { n: e.nome || e.fabricante })}`,
     '',
-    `- Equipamento: ${e.fabricante}${e.modelo ? ` ${e.modelo}` : ''}${e.versao ? `, versão ${e.versao}` : ''}`,
-    nomeArquivo ? `- Arquivo: ${nomeArquivo}` : null,
-    `- Gerado em: ${data}`,
-    `- Nota: **${nota} de 100**`,
-    `- Achados: ${SEVERIDADES.filter((s) => c[s]).map((s) => `${c[s]} ${NOME_SEVERIDADE[s].toLowerCase()}`).join(', ') || 'nenhum'}`,
+    `- ${t('relEquip')}: ${e.fabricante}${e.modelo ? ` ${e.modelo}` : ''}${e.versao ? `, ${t('versao', { v: e.versao })}` : ''}`,
+    nomeArquivo ? `- ${t('relArquivo')}: ${nomeArquivo}` : null,
+    `- ${t('relGerado')}: ${data}`,
+    `- ${t('relNota')}: **${t('relNotaValor', { n: nota })}**`,
+    `- ${t('relAchados')}: ${resumo}`,
     '',
   ].filter((l) => l !== null);
   for (const a of achados) {
-    linhas.push(`## [${NOME_SEVERIDADE[a.severidade]}] ${a.titulo}`, '', a.porque, '');
+    linhas.push(`## [${t(`sev_${a.severidade}`)}] ${a.titulo}`, '', a.porque, '');
     if (a.evidencia.length) {
-      linhas.push('Evidência:', '');
-      for (const ev of a.evidencia) linhas.push(`- linha ${ev.linha}: \`${ev.texto.replace(/`/g, "'")}\``);
+      linhas.push(`${t('relEvidencia')}:`, '');
+      for (const ev of a.evidencia) linhas.push(`- ${t('linha', { n: ev.linha })}: \`${ev.texto.replace(/`/g, "'")}\``);
       linhas.push('');
     }
-    if (a.correcao) linhas.push('Como corrigir:', '', '```', a.correcao, '```', '');
-    if (a.referencias.length) linhas.push(`Referências: ${a.referencias.join(', ')}`, '');
+    if (a.correcao) linhas.push(`${t('relCorrigir')}:`, '', '```', a.correcao, '```', '');
+    if (a.referencias.length) linhas.push(t('referencias', { r: a.referencias.join(', ') }), '');
     linhas.push(`<sub>${a.id}</sub>`, '');
   }
-  linhas.push('---', 'Gerado pelo Panthera Fence. O arquivo de configuração foi lido no navegador e não saiu do computador.', '');
+  linhas.push('---', t('relRodape'), '');
   return linhas.join('\n');
 }

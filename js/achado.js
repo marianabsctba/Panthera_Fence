@@ -1,7 +1,6 @@
 // Achado: o que o auditor encontrou, com gravidade, evidência e correção.
 
 export const SEVERIDADES = ['critica', 'alta', 'media', 'baixa', 'info'];
-export const NOME_SEVERIDADE = { critica: 'Crítica', alta: 'Alta', media: 'Média', baixa: 'Baixa', info: 'Informação' };
 export const PESO = { critica: 25, alta: 10, media: 4, baixa: 1, info: 0 };
 
 export function achado({ id, severidade, titulo, porque, evidencia = [], correcao = '', referencias = [] }) {
@@ -13,6 +12,9 @@ export function achado({ id, severidade, titulo, porque, evidencia = [], correca
 // Em XML, a evidência junta o elemento inteiro numa linha só.
 export function linhaDe(modelo, linha) {
   if (!linha || !modelo.linhas[linha - 1]) return null;
+  // Quando a linha sozinha não diz nada (JSON), o leitor deixa um resumo da regra.
+  const resumo = modelo.resumos?.get(linha);
+  if (resumo) return { linha, texto: mascarar(resumo) };
   const fim = modelo.fimDaLinha?.get(linha) ?? linha;
   let texto = modelo.linhas.slice(linha - 1, Math.min(fim, linha + 15)).map((l) => l.trim()).join(' ');
   texto = texto.replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1').replace(/>\s+</g, '><');
@@ -20,7 +22,7 @@ export function linhaDe(modelo, linha) {
   return { linha, texto: mascarar(texto) };
 }
 
-const SEGREDO = /((?:password|passwd|psksecret|pre-shared-key|preshared-key|wpa-pre-shared-key|wpa2-pre-shared-key|passphrase|secret|community|auth-password|authentication-password|encryption-password|private-key|key|psk|bcrypt-hash|sha512-hash|md5-hash|rocommunity|rwcommunity|Password|PreSharedKey|SharedSecret)\s*(?:=|\s|>)\s*)(ENC\s+)?("[^"]*"|'[^']*'|[^\s<"']+)/g;
+const SEGREDO = /((?:password-hash|phash|password|passwd|psksecret|pre-shared-key|preshared-key|wpa-pre-shared-key|wpa2-pre-shared-key|passphrase|secret|community|auth-password|authentication-password|encryption-password|private-key|key|psk|bcrypt-hash|sha512-hash|md5-hash|rocommunity|rwcommunity|Password|PreSharedKey|SharedSecret)\s*(?:=|\s|>)\s*)(ENC\s+)?("[^"]*"|'[^']*'|[^\s<"']+)/g;
 
 // Esconde segredos, deixando o começo para a pessoa reconhecer.
 export function mascarar(texto) {

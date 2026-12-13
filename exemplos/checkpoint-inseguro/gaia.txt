@@ -1,0 +1,33 @@
+#
+# Configuration of gw-matriz
+# Language version: 15.1v1
+#
+# Exported by admin on Tue Mar  4 10:12:01 2025
+#
+set hostname gw-matriz
+set timezone America / Sao_Paulo
+set interface eth0 comments "Link operadora"
+set interface eth0 state on
+set interface eth0 ipv4-address 203.0.113.10 mask-length 24
+set interface eth1 comments "LAN"
+set interface eth1 state on
+set interface eth1 ipv4-address 10.10.0.1 mask-length 24
+set interface eth2 comments "DMZ"
+set interface eth2 state on
+set interface eth2 ipv4-address 172.16.50.1 mask-length 24
+set static-route default nexthop gateway address 203.0.113.1 on
+set net-access telnet on
+set web session-timeout 60
+set web ssl-port 443
+set inactivity-timeout 30
+add allowed-client host any-host
+set password-controls min-password-length 6
+set password-controls complexity 1
+set password-controls deny-on-fail enable off
+set user admin shell /bin/bash
+set user admin password-hash $6$rounds=10000$abcdefgh$Qk1c9v0WmZ8sT2yH4nB6rP0qL3xJ5dF7gS9aE1uC
+set expert-password-hash $1$abc$Zx9y8w7v6u5t4s3r2q1p0o
+set snmp agent on
+set snmp agent-version any
+set snmp community public read-only
+set ntp active off

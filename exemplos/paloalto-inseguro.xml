@@ -1,0 +1,310 @@
+<?xml version="1.0"?>
+<config version="10.2.0" urldb="paloaltonetworks" detail-version="10.2.7">
+  <mgt-config>
+    <users>
+      <entry name="admin">
+        <phash>$5$abcdefgh$0123456789abcdefghijklmnopqrstuvwxyzABCDE</phash>
+        <permissions>
+          <role-based>
+            <superuser>yes</superuser>
+          </role-based>
+        </permissions>
+      </entry>
+    </users>
+  </mgt-config>
+  <shared>
+    <application/>
+    <service/>
+  </shared>
+  <devices>
+    <entry name="localhost.localdomain">
+      <network>
+        <interface>
+          <ethernet>
+            <entry name="ethernet1/1">
+              <layer3>
+                <ip>
+                  <entry name="203.0.113.30/24"/>
+                </ip>
+                <interface-management-profile>gerencia-total</interface-management-profile>
+              </layer3>
+              <comment>Link operadora</comment>
+            </entry>
+            <entry name="ethernet1/2">
+              <layer3>
+                <ip>
+                  <entry name="10.30.0.1/24"/>
+                </ip>
+                <interface-management-profile>so-ping</interface-management-profile>
+              </layer3>
+              <comment>LAN</comment>
+            </entry>
+          </ethernet>
+        </interface>
+        <profiles>
+          <interface-management-profile>
+            <entry name="gerencia-total">
+              <https>yes</https>
+              <ssh>yes</ssh>
+              <ping>yes</ping>
+              <http>yes</http>
+            </entry>
+            <entry name="so-ping">
+              <ping>yes</ping>
+            </entry>
+          </interface-management-profile>
+        </profiles>
+        <ike>
+          <crypto-profiles>
+            <ike-crypto-profiles>
+              <entry name="legado">
+                <encryption>
+                  <member>3des</member>
+                </encryption>
+                <hash>
+                  <member>md5</member>
+                </hash>
+                <dh-group>
+                  <member>group2</member>
+                </dh-group>
+              </entry>
+            </ike-crypto-profiles>
+            <ipsec-crypto-profiles>
+              <entry name="legado-esp">
+                <esp>
+                  <encryption>
+                    <member>3des</member>
+                  </encryption>
+                  <authentication>
+                    <member>sha1</member>
+                  </authentication>
+                </esp>
+                <dh-group>group2</dh-group>
+              </entry>
+            </ipsec-crypto-profiles>
+          </crypto-profiles>
+          <gateway>
+            <entry name="filial-recife">
+              <protocol>
+                <ikev1>
+                  <ike-crypto-profile>legado</ike-crypto-profile>
+                </ikev1>
+              </protocol>
+              <peer-address>
+                <ip>198.51.100.40</ip>
+              </peer-address>
+            </entry>
+          </gateway>
+        </ike>
+        <tunnel>
+          <ipsec>
+            <entry name="tunel-recife">
+              <auto-key>
+                <ike-gateway>
+                  <entry name="filial-recife"/>
+                </ike-gateway>
+                <ipsec-crypto-profile>legado-esp</ipsec-crypto-profile>
+              </auto-key>
+            </entry>
+          </ipsec>
+        </tunnel>
+        <virtual-router>
+          <entry name="default">
+            <routing-table>
+              <ip>
+                <static-route>
+                  <entry name="padrao">
+                    <nexthop>
+                      <ip-address>203.0.113.1</ip-address>
+                    </nexthop>
+                    <destination>0.0.0.0/0</destination>
+                  </entry>
+                </static-route>
+              </ip>
+            </routing-table>
+          </entry>
+        </virtual-router>
+      </network>
+      <deviceconfig>
+        <system>
+          <hostname>pa-matriz</hostname>
+          <ip-address>10.30.99.2</ip-address>
+          <netmask>255.255.255.0</netmask>
+          <service>
+            <disable-telnet>no</disable-telnet>
+            <disable-http>yes</disable-http>
+          </service>
+          <snmp-setting>
+            <access-setting>
+              <version>
+                <v2c>
+                  <snmp-community-string>public</snmp-community-string>
+                </v2c>
+              </version>
+            </access-setting>
+          </snmp-setting>
+        </system>
+        <setting>
+          <management>
+            <idle-timeout>120</idle-timeout>
+          </management>
+        </setting>
+      </deviceconfig>
+      <vsys>
+        <entry name="vsys1">
+          <zone>
+            <entry name="untrust">
+              <network>
+                <layer3>
+                  <member>ethernet1/1</member>
+                </layer3>
+              </network>
+            </entry>
+            <entry name="trust">
+              <network>
+                <layer3>
+                  <member>ethernet1/2</member>
+                </layer3>
+              </network>
+            </entry>
+          </zone>
+          <address>
+            <entry name="srv-rdp">
+              <ip-netmask>10.30.0.25</ip-netmask>
+            </entry>
+            <entry name="pub-rdp">
+              <ip-netmask>203.0.113.31</ip-netmask>
+            </entry>
+            <entry name="lan">
+              <ip-netmask>10.30.0.0/24</ip-netmask>
+            </entry>
+          </address>
+          <service>
+            <entry name="tcp-3389">
+              <protocol>
+                <tcp>
+                  <port>3389</port>
+                </tcp>
+              </protocol>
+            </entry>
+          </service>
+          <rulebase>
+            <security>
+              <rules>
+                <entry name="rdp-fornecedor" uuid="0f1e2d3c-0000-4000-8000-000000000001">
+                  <from>
+                    <member>untrust</member>
+                  </from>
+                  <to>
+                    <member>trust</member>
+                  </to>
+                  <source>
+                    <member>any</member>
+                  </source>
+                  <destination>
+                    <member>pub-rdp</member>
+                  </destination>
+                  <source-user>
+                    <member>any</member>
+                  </source-user>
+                  <application>
+                    <member>any</member>
+                  </application>
+                  <service>
+                    <member>tcp-3389</member>
+                  </service>
+                  <action>allow</action>
+                  <description>Acesso do fornecedor ao servidor</description>
+                </entry>
+                <entry name="saida-lan" uuid="0f1e2d3c-0000-4000-8000-000000000002">
+                  <from>
+                    <member>trust</member>
+                  </from>
+                  <to>
+                    <member>untrust</member>
+                  </to>
+                  <source>
+                    <member>lan</member>
+                  </source>
+                  <destination>
+                    <member>any</member>
+                  </destination>
+                  <source-user>
+                    <member>any</member>
+                  </source-user>
+                  <application>
+                    <member>any</member>
+                  </application>
+                  <service>
+                    <member>application-default</member>
+                  </service>
+                  <action>allow</action>
+                  <description>Navegação</description>
+                </entry>
+                <entry name="libera-tudo-teste" uuid="0f1e2d3c-0000-4000-8000-000000000003">
+                  <from>
+                    <member>any</member>
+                  </from>
+                  <to>
+                    <member>any</member>
+                  </to>
+                  <source>
+                    <member>any</member>
+                  </source>
+                  <destination>
+                    <member>any</member>
+                  </destination>
+                  <source-user>
+                    <member>any</member>
+                  </source-user>
+                  <application>
+                    <member>any</member>
+                  </application>
+                  <service>
+                    <member>any</member>
+                  </service>
+                  <action>allow</action>
+                  <disabled>yes</disabled>
+                </entry>
+              </rules>
+            </security>
+            <nat>
+              <rules>
+                <entry name="dnat-rdp" uuid="0f1e2d3c-0000-4000-8000-000000000010">
+                  <from>
+                    <member>untrust</member>
+                  </from>
+                  <to>
+                    <member>untrust</member>
+                  </to>
+                  <source>
+                    <member>any</member>
+                  </source>
+                  <destination>
+                    <member>pub-rdp</member>
+                  </destination>
+                  <service>tcp-3389</service>
+                  <destination-translation>
+                    <translated-address>srv-rdp</translated-address>
+                    <translated-port>3389</translated-port>
+                  </destination-translation>
+                </entry>
+              </rules>
+            </nat>
+          </rulebase>
+          <global-protect>
+            <global-protect-portal>
+              <entry name="gp-portal">
+                <portal-config>
+                  <local-address>
+                    <interface>ethernet1/1</interface>
+                  </local-address>
+                </portal-config>
+              </entry>
+            </global-protect-portal>
+          </global-protect>
+        </entry>
+      </vsys>
+    </entry>
+  </devices>
+</config>

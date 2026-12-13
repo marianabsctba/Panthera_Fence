@@ -1,5 +1,7 @@
 // Endereços IPv4, faixas e portas. Uma faixa é { de, ate } em números de 32 bits.
 
+import { qualquer } from './i18n.js';
+
 export const QUALQUER = Object.freeze({ de: 0, ate: 0xffffffff });
 
 export function ipParaNumero(texto) {
@@ -71,7 +73,7 @@ export function ehQualquer(faixa) {
 }
 
 export function textoFaixa(f) {
-  if (ehQualquer(f)) return 'qualquer';
+  if (ehQualquer(f)) return qualquer();
   if (f.de === f.ate) return numeroParaIp(f.de);
   const tamanho = f.ate - f.de + 1;
   const prefixo = 32 - Math.log2(tamanho);

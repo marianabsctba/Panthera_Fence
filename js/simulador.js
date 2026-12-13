@@ -3,13 +3,14 @@
 // Resultado: { decisao: 'passa'|'bloqueia', regra, padrao, incerto, passos: [texto] }.
 
 import { faixaContem, portasContem, ehQualquer, QUALQUER } from './rede.js';
+import { tr } from './i18n.js';
 
 export const PORTAS_CONHECIDAS = {
   21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 135: 'RPC', 139: 'NetBIOS',
   143: 'IMAP', 161: 'SNMP', 389: 'LDAP', 443: 'HTTPS', 445: 'SMB', 1080: 'SOCKS', 1433: 'SQL Server', 1521: 'Oracle',
-  1723: 'PPTP', 2000: 'teste de banda', 3306: 'MySQL', 3389: 'Área de Trabalho Remota', 5432: 'PostgreSQL',
-  5900: 'VNC', 5985: 'WinRM', 6379: 'Redis', 8080: 'proxy HTTP', 8291: 'Winbox', 8728: 'API', 8729: 'API com TLS',
-  9200: 'Elasticsearch', 27017: 'MongoDB', 10443: 'HTTPS alternativo', 4444: 'administração', 541: 'gerência remota',
+  1723: 'PPTP', 2000: ['teste de banda', 'bandwidth test', 'prueba de ancho de banda'], 3306: 'MySQL', 3389: ['Área de Trabalho Remota', 'Remote Desktop', 'Escritorio Remoto'], 5432: 'PostgreSQL',
+  5900: 'VNC', 5985: 'WinRM', 6379: 'Redis', 8080: 'proxy HTTP', 8291: 'Winbox', 8728: 'API', 8729: ['API com TLS', 'API over TLS', 'API con TLS'],
+  9200: 'Elasticsearch', 27017: 'MongoDB', 10443: ['HTTPS alternativo', 'alternate HTTPS', 'HTTPS alternativo'], 4444: ['administração', 'administration', 'administración'], 541: ['gerência remota', 'remote management', 'gestión remota'], 8443: ['HTTPS alternativo', 'alternate HTTPS', 'HTTPS alternativo'], 264: 'Check Point', 18190: 'Check Point', 19009: 'Check Point',
 };
 
 // Portas que não deveriam chegar da internet a uma máquina interna.
@@ -20,7 +21,9 @@ export const PORTAS_PERIGOSAS = {
 };
 
 export function nomePorta(p) {
-  return PORTAS_CONHECIDAS[p] ? `${p} (${PORTAS_CONHECIDAS[p]})` : String(p);
+  const n = PORTAS_CONHECIDAS[p];
+  if (!n) return String(p);
+  return `${p} (${Array.isArray(n) ? tr(...n) : n})`;
 }
 
 // Lista de faixas casa o IP? Lista vazia ou nula significa "qualquer".

@@ -1,11 +1,16 @@
-// Leitor do config.xml do pfSense.
+// Leitor do config.xml do pfSense e do OPNsense (mesma origem, quase o mesmo formato).
 
-import { lerXml, filho, filhos, texto, existe, caminho, mapaDeFins } from '../xml.js';
+import { lerXml, filho, filhos, texto, existe, caminho, mapaDeFins, buscar } from '../xml.js';
 import { lerFaixa, lerPortas, ipParaNumero, ehPrivado, QUALQUER } from '../rede.js';
 import { casaFaixas, casaServico } from '../simulador.js';
+import { tr, lin, qualquer } from '../i18n.js';
 
 export function parecePfsense(t) {
   return /<pfsense>/.test(t.slice(0, 2000));
+}
+
+export function pareceOpnsense(t) {
+  return /<opnsense>/.test(t.slice(0, 2000));
 }
 
 export function pfsenseCifrado(t) {
@@ -14,16 +19,17 @@ export function pfsenseCifrado(t) {
 
 export function lerPfsense(fonte) {
   const doc = lerXml(fonte);
-  const raiz = filho(doc, 'pfsense');
-  if (!raiz) throw new Error('arquivo sem o elemento <pfsense>');
+  const raiz = filho(doc, 'pfsense') ?? filho(doc, 'opnsense');
+  if (!raiz) throw new Error(tr('arquivo sem o elemento <pfsense> ou <opnsense>', 'file without a <pfsense> or <opnsense> element', 'archivo sin el elemento <pfsense> u <opnsense>'));
+  const opn = raiz.nome === 'opnsense';
   const linhas = fonte.split(/\r?\n/);
   const sistema = filho(raiz, 'system');
 
   const equipamento = {
-    fabricante: 'pfSense',
+    fabricante: opn ? 'OPNsense' : 'pfSense',
     nome: [texto(sistema, 'hostname'), texto(sistema, 'domain')].filter(Boolean).join('.'),
     versao: '',
-    modelo: texto(raiz, 'version') ? `configuração ${texto(raiz, 'version')}` : '',
+    modelo: texto(raiz, 'version') ? `config ${texto(raiz, 'version')}` : '',
   };
 
   // Interfaces.
@@ -51,6 +57,11 @@ export function lerPfsense(fonte) {
   for (const a of filhos(filho(raiz, 'aliases'), 'alias')) {
     aliases.set(texto(a, 'name'), { tipo: texto(a, 'type'), itens: texto(a, 'address').split(/\s+/).filter(Boolean), linha: a.linha });
   }
+  // OPNsense guarda os aliases em <OPNsense><Firewall><Alias>, com o conteúdo um por linha.
+  for (const a of buscar(caminho(raiz, 'OPNsense', 'Firewall', 'Alias'), 'alias')) {
+    if (!texto(a, 'name')) continue;
+    aliases.set(texto(a, 'name'), { tipo: texto(a, 'type'), itens: texto(a, 'content').split(/\s+/).filter(Boolean), linha: a.linha });
+  }
   function resolverAlias(nome, visitados = new Set()) {
     const a = aliases.get(nome);
     if (!a || visitados.has(nome)) return { faixas: [], portas: [], incerto: true };
@@ -77,7 +88,7 @@ export function lerPfsense(fonte) {
 
   // Ponta (origem ou destino) de uma regra.
   function lerPonta(no) {
-    const r = { faixas: [], negado: existe(no, 'not'), equipamento: null, incerto: false, texto: 'qualquer', portas: null };
+    const r = { faixas: [], negado: existe(no, 'not'), equipamento: null, incerto: false, texto: qualquer(), portas: null };
     if (!no || existe(no, 'any')) r.faixas = [QUALQUER];
     else if (existe(no, 'address')) {
       const v = texto(no, 'address');
@@ -156,9 +167,9 @@ export function lerPfsense(fonte) {
       daInternet: ehWan(ifs),
       ipv6: familia === 'inet6',
       textoEntrada: ifs.map((n) => porNome.get(n)?.descricao ?? n).join(', '),
-      textoOrigem: `${origem.negado ? 'não ' : ''}${origem.texto}`,
-      textoDestino: `${destino.negado ? 'não ' : ''}${destino.texto}`,
-      textoServico: `${protocolo}${destino.textoPorta ? ` ${destino.textoPorta}` : ''}`,
+      textoOrigem: `${origem.negado ? tr('não ', 'not ', 'no ') : ''}${origem.texto}`,
+      textoDestino: `${destino.negado ? tr('não ', 'not ', 'no ') : ''}${destino.texto}`,
+      textoServico: `${protocolo === 'qualquer' ? qualquer() : protocolo}${destino.textoPorta ? ` ${destino.textoPorta}` : ''}`,
       associada: texto(no, 'associated-rule-id'),
     };
   });
@@ -190,7 +201,7 @@ export function lerPfsense(fonte) {
   });
 
   const modelo = {
-    fabricante: 'pfsense',
+    fabricante: opn ? 'opnsense' : 'pfsense',
     equipamento,
     linhas,
     fimDaLinha: mapaDeFins(doc),
@@ -198,7 +209,7 @@ export function lerPfsense(fonte) {
     pontosDeEntrada: interfaces.map((i) => i.nome),
     regras,
     nat,
-    bruto: { raiz, sistema, porNome, aliases, caminho: (...n) => caminho(raiz, ...n) },
+    bruto: { raiz, sistema, porNome, aliases, opn, caminho: (...n) => caminho(raiz, ...n) },
   };
   modelo.simular = (pacote) => simular(modelo, pacote);
   return modelo;
@@ -235,9 +246,9 @@ export function simular(modelo, pacote) {
   if (local) {
     const nat = modelo.nat.find((n) => n.ativa && n.interfaces.includes(pacote.entrada) && casaServico([{ protocolo: n.protocolo, portas: n.portas }], pacote) && casaFaixas(n.origem.faixas, pacote.origem, n.origem.negado));
     if (nat && nat.alvoFaixa) {
-      passos.push(`linha ${nat.linha}: redireciona para ${nat.destinoInterno}${nat.portaInterna ? `:${nat.portaInterna}` : ''}`);
+      passos.push(`${lin(nat.linha)}: ${tr('redireciona para', 'forwards to', 'redirige a')} ${nat.destinoInterno}${nat.portaInterna ? `:${nat.portaInterna}` : ''}`);
       if (nat.associada === 'pass') {
-        passos.push('o redirecionamento libera a passagem sozinho (filtro "pass")');
+        passos.push(tr('o redirecionamento libera a passagem sozinho (filtro "pass")', 'the port forward allows the traffic by itself (filter "pass")', 'la redirección permite el paso por sí sola (filtro "pass")'));
         return { decisao: 'passa', regra: { linha: nat.linha, id: 'NAT' }, padrao: false, incerto, passos, cadeia: 'nat' };
       }
       destinoIp = nat.alvoFaixa.de;
@@ -252,7 +263,7 @@ export function simular(modelo, pacote) {
   if (localEfetivo && pacote.entrada === 'lan' && !existe(caminho(sistema, 'webgui'), 'noantilockout')) {
     const portas = [Number(texto(caminho(sistema, 'webgui'), 'port')) || (texto(caminho(sistema, 'webgui'), 'protocol') === 'http' ? 80 : 443), 80, 22];
     if (p.protocolo === 'tcp' && portas.includes(p.porta)) {
-      passos.push('regra automática anti-bloqueio da LAN aceita');
+      passos.push(tr('regra automática anti-bloqueio da LAN aceita', 'automatic LAN anti-lockout rule allows it', 'la regla automática anti-bloqueo de la LAN lo acepta'));
       return { decisao: 'passa', regra: null, padrao: true, incerto, passos, cadeia: 'filtro' };
     }
   }
@@ -261,10 +272,10 @@ export function simular(modelo, pacote) {
   for (const r of ordem) {
     if (!casaRegra(modelo, r, p, destinoIp, localEfetivo)) continue;
     if (r.condicoes) incerto = true;
-    passos.push(`linha ${r.linha}: ${r.acao === 'aceitar' ? 'pass' : 'block'}${r.descricao ? ` (${r.descricao})` : ''}`);
+    passos.push(`${lin(r.linha)}: ${r.acao === 'aceitar' ? 'pass' : 'block'}${r.descricao ? ` (${r.descricao})` : ''}`);
     return { decisao: r.acao === 'aceitar' ? 'passa' : 'bloqueia', regra: r, padrao: false, incerto, passos, cadeia: localEfetivo ? 'local' : 'encaminhado' };
   }
-  passos.push('nenhuma regra casou: o pfSense bloqueia por padrão');
+  passos.push(tr(`nenhuma regra casou: o ${modelo.equipamento.fabricante} bloqueia por padrão`, `no rule matched: ${modelo.equipamento.fabricante} blocks by default`, `ninguna regla coincidió: ${modelo.equipamento.fabricante} bloquea por defecto`));
   return { decisao: 'bloqueia', regra: null, padrao: true, incerto, passos, cadeia: localEfetivo ? 'local' : 'encaminhado' };
 }
 

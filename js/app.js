@@ -3,17 +3,54 @@
 import { analisar, ErroDeLeitura } from './analisar.js';
 import { abrir } from './arquivo.js';
 import { relatorioMarkdown, contagem } from './relatorio.js';
-import { NOME_SEVERIDADE, SEVERIDADES } from './achado.js';
+import { SEVERIDADES } from './achado.js';
 import { EXEMPLOS } from './exemplos.js';
 import { ipParaNumero, numeroParaIp, IP_INTERNET } from './rede.js';
 import { nomePorta } from './simulador.js';
+import { definirLingua, lingua, LOCALE, LINGUAS } from './i18n.js';
+import { t } from './textos.js';
 
 const $ = (id) => document.getElementById(id);
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+const COMO = [['mikrotik', 'MikroTik'], ['fortigate', 'FortiGate'], ['pfsense', 'pfSense'], ['opnsense', 'OPNsense'], ['sophos', 'Sophos Firewall'], ['checkpoint', 'Check Point'], ['paloalto', 'Palo Alto Networks'], ['asa', 'Cisco ASA']];
+
+let entradas = null; // [{ nome, texto }] do que foi aberto, para refazer a análise ao trocar de língua
 let resultado = null;
-let nomeArquivo = '';
+let abaAtual = 'achados';
 const filtro = new Set();
+
+// --- Língua ---
+
+function linguaInicial() {
+  const guardada = localStorage.getItem('fence-lingua');
+  if (LINGUAS.includes(guardada)) return guardada;
+  const nav = (navigator.language || 'pt').slice(0, 2);
+  return LINGUAS.includes(nav) ? nav : 'en';
+}
+
+function aplicarTextos() {
+  document.documentElement.lang = LOCALE[lingua()];
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-html]')) el.innerHTML = t(el.dataset.tHtml);
+  for (const el of document.querySelectorAll('[data-t-placeholder]')) el.placeholder = t(el.dataset.tPlaceholder);
+  for (const b of document.querySelectorAll('[data-lingua]')) b.setAttribute('aria-pressed', String(b.dataset.lingua === lingua()));
+  $('como').innerHTML = COMO.map(([k, nome]) => `<dt>${nome}</dt><dd>${t(`como_${k}_html`)}</dd>`).join('');
+  $('exemplos').innerHTML = EXEMPLOS.map((ex, i) => `<button class="chip" data-exemplo="${i}">${esc(t(`ex_${ex.nome.replace(/\.\w+$/, '').replace(/-/g, '_')}`))}</button>`).join('');
+}
+
+for (const b of document.querySelectorAll('[data-lingua]')) {
+  b.addEventListener('click', () => {
+    definirLingua(b.dataset.lingua);
+    localStorage.setItem('fence-lingua', lingua());
+    aplicarTextos();
+    if (entradas && resultado) {
+      const aba = abaAtual;
+      rodar(entradas);
+      trocarAba(aba);
+    }
+  });
+}
 
 // --- Entrada ---
 
@@ -21,42 +58,40 @@ function mostrarErro(msg) {
   $('erro').textContent = msg;
 }
 
-function analisarTexto(texto, nome) {
+function rodar(lista) {
   mostrarErro('');
   try {
-    resultado = analisar(texto);
-    nomeArquivo = nome;
-    filtro.clear();
+    resultado = analisar(lista);
+    entradas = lista;
     mostrarResultado();
   } catch (e) {
-    mostrarErro(e instanceof ErroDeLeitura ? e.message : `Algo deu errado ao ler o arquivo: ${e.message}`);
+    mostrarErro(e instanceof ErroDeLeitura ? e.message : t('erroInesperado', { m: e.message }));
     if (!(e instanceof ErroDeLeitura)) console.error(e);
   }
 }
 
-async function abrirArquivo(arquivo) {
-  if (!arquivo) return;
-  if (arquivo.size > 60 * 1024 * 1024) {
-    mostrarErro('Arquivo grande demais para uma configuração (mais de 60 MB).');
-    return;
-  }
+async function abrirArquivos(arquivos) {
+  const lista = [...(arquivos ?? [])].slice(0, 4);
+  if (!lista.length) return;
+  if (lista.some((a) => a.size > 60 * 1024 * 1024)) return mostrarErro(t('erroGrande'));
   try {
-    const texto = await abrir(new Uint8Array(await arquivo.arrayBuffer()));
-    analisarTexto(texto, arquivo.name);
+    const textos = [];
+    for (const a of lista) textos.push({ nome: a.name, texto: await abrir(new Uint8Array(await a.arrayBuffer())) });
+    filtro.clear();
+    rodar(textos);
   } catch (e) {
     mostrarErro(e.message);
   }
 }
 
-$('arquivo').addEventListener('change', (e) => abrirArquivo(e.target.files[0]));
+$('arquivo').addEventListener('change', (e) => abrirArquivos(e.target.files));
 const soltar = $('soltar');
 for (const ev of ['dragenter', 'dragover']) soltar.addEventListener(ev, (e) => { e.preventDefault(); soltar.classList.add('sobre'); });
 for (const ev of ['dragleave', 'drop']) soltar.addEventListener(ev, () => soltar.classList.remove('sobre'));
-soltar.addEventListener('drop', (e) => { e.preventDefault(); abrirArquivo(e.dataTransfer.files[0]); });
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => {
   e.preventDefault();
-  if (!$('tela-entrada').hidden) abrirArquivo(e.dataTransfer.files[0]);
+  if (!$('tela-entrada').hidden) abrirArquivos(e.dataTransfer.files);
 });
 
 $('abrir-colar').addEventListener('click', () => {
@@ -64,32 +99,35 @@ $('abrir-colar').addEventListener('click', () => {
   if (!$('colar').hidden) $('texto').focus();
 });
 $('analisar-texto').addEventListener('click', () => {
-  const t = $('texto').value;
-  if (!t.trim()) return mostrarErro('Cole o texto da configuração primeiro.');
-  analisarTexto(t, 'texto colado');
+  const texto = $('texto').value;
+  if (!texto.trim()) return mostrarErro(t('erroColar'));
+  filtro.clear();
+  rodar([{ nome: t('textoColado'), texto }]);
 });
 
-for (const ex of EXEMPLOS) {
-  const b = document.createElement('button');
-  b.className = 'chip';
-  b.textContent = ex.rotulo;
-  b.addEventListener('click', () => analisarTexto(ex.texto, `exemplo: ${ex.nome}`));
-  $('exemplos').append(b);
-}
+$('exemplos').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-exemplo]');
+  if (!b) return;
+  const ex = EXEMPLOS[Number(b.dataset.exemplo)];
+  filtro.clear();
+  rodar(ex.partes ?? [{ nome: `${t('exemplo')}: ${ex.nome}`, texto: ex.texto }]);
+});
 
 $('outro').addEventListener('click', () => {
   resultado = null;
+  entradas = null;
   $('tela-resultado').hidden = true;
   $('tela-entrada').hidden = false;
   $('outro').hidden = true;
   $('arquivo').value = '';
+  document.title = 'Panthera Fence';
   window.scrollTo(0, 0);
 });
 
 // --- Resultado ---
 
 function mostrarResultado() {
-  const { modelo, achados, nota } = resultado;
+  const { modelo, nota } = resultado;
   const e = modelo.equipamento;
   $('tela-entrada').hidden = true;
   $('tela-resultado').hidden = false;
@@ -98,13 +136,13 @@ function mostrarResultado() {
   caixa.className = `nota ${nota >= 80 ? 'boa' : nota >= 50 ? 'meia' : 'ruim'}`;
   caixa.querySelector('b').textContent = nota;
   $('fabricante').textContent = e.fabricante;
-  $('nome-equip').textContent = e.nome || 'sem nome';
+  $('nome-equip').textContent = e.nome || t('semNome');
   const ativas = modelo.regras.filter((r) => r.ativa).length;
   $('detalhe').textContent = [
     e.modelo,
-    e.versao && `versão ${e.versao}`,
-    `${modelo.regras.length} regra${modelo.regras.length === 1 ? '' : 's'} (${ativas} ativa${ativas === 1 ? '' : 's'})`,
-    modelo.nat.length && `${modelo.nat.length} redirecionamento${modelo.nat.length === 1 ? '' : 's'}`,
+    e.versao && t('versao', { v: e.versao }),
+    t('contaRegras', { n: modelo.regras.length, a: ativas }),
+    modelo.nat.length && t('contaNat', { n: modelo.nat.length }),
   ].filter(Boolean).join(' · ');
   document.title = `${e.nome || e.fabricante} · Panthera Fence`;
   mostrarFiltros();
@@ -117,7 +155,7 @@ function mostrarResultado() {
 
 function mostrarFiltros() {
   const c = contagem(resultado.achados);
-  $('filtros').innerHTML = SEVERIDADES.filter((s) => c[s]).map((s) => `<button class="filtro" data-sev="${s}" aria-pressed="${filtro.has(s)}"><i class="${s}"></i>${NOME_SEVERIDADE[s]} <b>${c[s]}</b></button>`).join('');
+  $('filtros').innerHTML = SEVERIDADES.filter((s) => c[s]).map((s) => `<button class="filtro" data-sev="${s}" aria-pressed="${filtro.has(s)}"><i class="${s}"></i>${esc(t(`sev_${s}`))} <b>${c[s]}</b></button>`).join('');
 }
 
 $('filtros').addEventListener('click', (e) => {
@@ -132,14 +170,14 @@ $('filtros').addEventListener('click', (e) => {
 
 function cartao(a, i) {
   const ev = a.evidencia.length
-    ? `<p class="rotulo">Onde está</p><ul class="evidencia">${a.evidencia.map((x) => `<li><span>linha ${x.linha}</span><code>${esc(x.texto)}</code></li>`).join('')}</ul>`
+    ? `<p class="rotulo">${esc(t('ondeEsta'))}</p><ul class="evidencia">${a.evidencia.map((x) => `<li><span>${esc(t('linha', { n: x.linha }))}</span><code>${esc(x.texto)}</code></li>`).join('')}</ul>`
     : '';
   const corr = a.correcao
-    ? `<p class="rotulo">Como corrigir</p><div class="correcao"><pre id="corr-${i}">${esc(a.correcao)}</pre><button class="copiar" data-copiar="corr-${i}">copiar</button></div>`
+    ? `<p class="rotulo">${esc(t('comoCorrigir'))}</p><div class="correcao"><pre id="corr-${i}">${esc(a.correcao)}</pre><button class="copiar" data-copiar="corr-${i}">${esc(t('copiar'))}</button></div>`
     : '';
-  const ref = a.referencias.length ? `<p class="ref">Referências: ${a.referencias.map(esc).join(', ')}</p>` : '';
+  const ref = a.referencias.length ? `<p class="ref">${esc(t('referencias', { r: a.referencias.join(', ') }))}</p>` : '';
   return `<li class="achado ${a.severidade}">
-    <span class="selo ${a.severidade}">${NOME_SEVERIDADE[a.severidade]}</span>
+    <span class="selo ${a.severidade}">${esc(t(`sev_${a.severidade}`))}</span>
     <h3>${esc(a.titulo)}</h3>
     <p>${esc(a.porque)}</p>
     ${ev}${corr}${ref}
@@ -149,7 +187,7 @@ function cartao(a, i) {
 
 function mostrarAchados() {
   const lista = resultado.achados.filter((a) => !filtro.size || filtro.has(a.severidade));
-  $('lista').innerHTML = lista.length ? lista.map(cartao).join('') : '<li class="vazio">Nada encontrado.</li>';
+  $('lista').innerHTML = lista.length ? lista.map(cartao).join('') : `<li class="vazio">${esc(t('nada'))}</li>`;
 }
 
 $('lista').addEventListener('click', async (e) => {
@@ -157,16 +195,17 @@ $('lista').addEventListener('click', async (e) => {
   if (!b) return;
   try {
     await navigator.clipboard.writeText($(b.dataset.copiar).textContent);
-    b.textContent = 'copiado';
+    b.textContent = t('copiado');
   } catch {
-    b.textContent = 'não deu';
+    b.textContent = t('naoDeu');
   }
-  setTimeout(() => { b.textContent = 'copiar'; }, 1600);
+  setTimeout(() => { b.textContent = t('copiar'); }, 1600);
 });
 
 // --- Abas ---
 
 function trocarAba(aba) {
+  abaAtual = aba;
   for (const b of document.querySelectorAll('.abas button')) b.setAttribute('aria-selected', String(b.dataset.aba === aba));
   for (const nome of ['achados', 'simular', 'regras']) $(`aba-${nome}`).hidden = nome !== aba;
 }
@@ -184,12 +223,12 @@ const ATALHOS = [
 function prepararSimulacao() {
   const m = resultado.modelo;
   const pontos = [...m.pontosDeEntrada];
-  const ehWan = (p) => m.interfaces.some((i) => (i.nome === p || i.zona === p) && i.papel === 'wan') || /^wan$/i.test(p);
+  const ehWan = (p) => m.interfaces.some((i) => (i.nome === p || i.zona === p) && i.papel === 'wan') || /^(wan|untrust|outside|external)$/i.test(p);
   pontos.sort((a, b) => Number(ehWan(b)) - Number(ehWan(a)));
   const rotulo = (p) => {
     const it = m.interfaces.find((i) => i.nome === p);
     const desc = it?.descricao && it.descricao !== p ? ` (${it.descricao})` : '';
-    return `${p}${desc}${ehWan(p) ? ' · internet' : ''}`;
+    return `${p}${desc}${ehWan(p) ? ` · ${t('internet')}` : ''}`;
   };
   $('sim-entrada').innerHTML = pontos.map((p) => `<option value="${esc(p)}">${esc(rotulo(p))}</option>`).join('');
   $('sim-origem').value = numeroParaIp(IP_INTERNET);
@@ -224,44 +263,44 @@ function simular() {
   const protocolo = $('sim-protocolo').value;
   const porta = Number($('sim-porta').value);
   if (origem === null || destino === null || (protocolo !== 'icmp' && !(porta >= 1 && porta <= 65535))) {
-    caixa.innerHTML = '<p class="aviso-incerto">Confira os endereços (IPv4, como 203.0.113.77) e a porta (1 a 65535).</p>';
+    caixa.innerHTML = `<p class="aviso-incerto">${esc(t('confira'))}</p>`;
     return;
   }
   const r = resultado.modelo.simular({ origem, destino, protocolo, porta, entrada: $('sim-entrada').value });
-  const alvo = paraEquip ? 'o equipamento' : numeroParaIp(destino);
-  const servico = protocolo === 'icmp' ? 'ping' : `${protocolo} ${nomePorta(porta)}`;
+  const alvo = paraEquip ? t('oEquipamento') : numeroParaIp(destino);
+  const servico = protocolo === 'icmp' ? t('ping') : `${protocolo} ${nomePorta(porta)}`;
   caixa.innerHTML = `
-    <p class="veredito ${r.decisao}">${r.decisao === 'passa' ? 'Passa' : 'Bloqueado'}</p>
-    <p>${esc(`${numeroParaIp(origem)} → ${alvo}, ${servico}, chegando por ${$('sim-entrada').value}.`)}</p>
+    <p class="veredito ${r.decisao}">${esc(r.decisao === 'passa' ? t('passa') : t('bloqueado'))}</p>
+    <p>${esc(t('simLinha', { o: numeroParaIp(origem), d: alvo, s: servico, e: $('sim-entrada').value }))}</p>
     <ol>${r.passos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
-    ${r.incerto ? '<p class="aviso-incerto">Alguma regra no caminho depende de algo que só se sabe com o equipamento ligado (lista dinâmica, usuário, horário ou objeto que o arquivo não define). Confirme com um teste real.</p>' : ''}`;
+    ${r.incerto ? `<p class="aviso-incerto">${esc(t('incerto'))}</p>` : ''}`;
 }
 
 // --- Regras ---
 
 function mostrarRegras() {
   const m = resultado.modelo;
-  const cab = '<tr><th>Linha</th><th>Onde</th><th>Origem</th><th>Destino</th><th>Serviço</th><th>Ação</th><th>Descrição</th></tr>';
+  const cab = `<tr>${['thLinha', 'thOnde', 'thOrigem', 'thDestino', 'thServico', 'thAcao', 'thDescricao'].map((k) => `<th>${esc(t(k))}</th>`).join('')}</tr>`;
   const linhas = m.regras.map((r) => `<tr class="${r.ativa ? '' : 'desativada'}">
     <td class="mono">${r.linha}</td>
     <td>${esc(r.contexto)}</td>
     <td class="mono">${esc(r.textoOrigem)}</td>
     <td class="mono">${esc(r.textoDestino)}</td>
     <td class="mono">${esc(r.textoServico)}</td>
-    <td class="acao-${r.acao}">${r.acao === 'aceitar' ? 'aceita' : r.acao === 'bloquear' ? 'bloqueia' : esc(r.acaoOriginal ?? 'outra')}</td>
+    <td class="acao-${r.acao}">${r.acao === 'aceitar' ? esc(t('aceita')) : r.acao === 'bloquear' ? esc(t('bloqueia')) : esc(r.acaoOriginal ?? '')}</td>
     <td>${esc(r.descricao)}</td></tr>`).join('');
-  $('tabela-regras').innerHTML = cab + (linhas || '<tr><td colspan="7" class="vazio">O arquivo não tem regras de filtro.</td></tr>');
+  $('tabela-regras').innerHTML = cab + (linhas || `<tr><td colspan="7" class="vazio">${esc(t('semRegras'))}</td></tr>`);
 }
 
 // --- Relatório ---
 
 $('baixar').addEventListener('click', () => {
-  const md = relatorioMarkdown(resultado, nomeArquivo);
+  const md = relatorioMarkdown(resultado, entradas.map((e) => e.nome).join(', '));
   const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
   const a = document.createElement('a');
   const base = (resultado.modelo.equipamento.nome || resultado.fabricante).replace(/[^\w.-]+/g, '-');
   a.href = url;
-  a.download = `fence-${base}.md`;
+  a.download = `fence-${t('relArquivoNome')}-${base}.md`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 });
@@ -274,3 +313,5 @@ $('imprimir').addEventListener('click', () => {
   window.print();
 });
 
+definirLingua(linguaInicial());
+aplicarTextos();

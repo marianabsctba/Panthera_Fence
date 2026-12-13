@@ -1,0 +1,236 @@
+{
+  "uid" : "a1000000-0000-4000-8000-000000000001",
+  "name" : "Network",
+  "rulebase" : [ {
+    "uid" : "a2000000-0000-4000-8000-000000000001",
+    "name" : "Administração",
+    "type" : "access-section",
+    "from" : 1,
+    "to" : 1,
+    "rulebase" : [ {
+      "uid" : "r0000001-0000-4000-8000-000000000001",
+      "name" : "Admin pela rede de TI",
+      "type" : "access-rule",
+      "rule-number" : 1,
+      "enabled" : true,
+      "source" : [ "o0000010-0000-4000-8000-000000000001" ],
+      "source-negate" : false,
+      "destination" : [ "o0000020-0000-4000-8000-000000000001" ],
+      "destination-negate" : false,
+      "service" : [ "s0000022-0000-4000-8000-000000000001", "s0000443-0000-4000-8000-000000000001" ],
+      "service-negate" : false,
+      "vpn" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "action" : "x0000001-0000-4000-8000-000000000001",
+      "track" : { "type" : "t0000001-0000-4000-8000-000000000001", "per-session" : false, "per-connection" : true, "accounting" : false, "alert" : "none" },
+      "time" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "install-on" : [ "o0000099-0000-4000-8000-000000000001" ],
+      "comments" : ""
+    } ]
+  }, {
+    "uid" : "a2000000-0000-4000-8000-000000000002",
+    "name" : "Serviços publicados",
+    "type" : "access-section",
+    "from" : 2,
+    "to" : 4,
+    "rulebase" : [ {
+      "uid" : "r0000002-0000-4000-8000-000000000001",
+      "name" : "Site da empresa",
+      "type" : "access-rule",
+      "rule-number" : 2,
+      "enabled" : true,
+      "source" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "source-negate" : false,
+      "destination" : [ "o0000030-0000-4000-8000-000000000001" ],
+      "destination-negate" : false,
+      "service" : [ "s0000080-0000-4000-8000-000000000001", "s0000443-0000-4000-8000-000000000001" ],
+      "service-negate" : false,
+      "vpn" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "action" : "x0000001-0000-4000-8000-000000000001",
+      "track" : { "type" : "t0000001-0000-4000-8000-000000000001", "per-session" : false, "per-connection" : true, "accounting" : false, "alert" : "none" },
+      "time" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "install-on" : [ "o0000099-0000-4000-8000-000000000001" ],
+      "comments" : ""
+    }, {
+      "uid" : "r0000003-0000-4000-8000-000000000001",
+      "name" : "RDP suporte externo",
+      "type" : "access-rule",
+      "rule-number" : 3,
+      "enabled" : true,
+      "source" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "source-negate" : false,
+      "destination" : [ "o0000040-0000-4000-8000-000000000001" ],
+      "destination-negate" : false,
+      "service" : [ "s0003389-0000-4000-8000-000000000001" ],
+      "service-negate" : false,
+      "vpn" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "action" : "x0000001-0000-4000-8000-000000000001",
+      "track" : { "type" : "t0000000-0000-4000-8000-000000000001", "per-session" : false, "per-connection" : false, "accounting" : false, "alert" : "none" },
+      "time" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "install-on" : [ "o0000099-0000-4000-8000-000000000001" ],
+      "comments" : "pedido do fornecedor"
+    }, {
+      "uid" : "r0000004-0000-4000-8000-000000000001",
+      "name" : "VPN dos usuários",
+      "type" : "access-rule",
+      "rule-number" : 4,
+      "enabled" : true,
+      "source" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "source-negate" : false,
+      "destination" : [ "o0000010-0000-4000-8000-000000000002" ],
+      "destination-negate" : false,
+      "service" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "service-negate" : false,
+      "vpn" : [ "v0000001-0000-4000-8000-000000000001" ],
+      "action" : "x0000001-0000-4000-8000-000000000001",
+      "track" : { "type" : "t0000001-0000-4000-8000-000000000001", "per-session" : false, "per-connection" : true, "accounting" : false, "alert" : "none" },
+      "time" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "install-on" : [ "o0000099-0000-4000-8000-000000000001" ],
+      "comments" : ""
+    } ]
+  }, {
+    "uid" : "a2000000-0000-4000-8000-000000000003",
+    "name" : "Geral",
+    "type" : "access-section",
+    "from" : 5,
+    "to" : 7,
+    "rulebase" : [ {
+      "uid" : "r0000005-0000-4000-8000-000000000001",
+      "name" : "Teste liberado",
+      "type" : "access-rule",
+      "rule-number" : 5,
+      "enabled" : true,
+      "source" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "source-negate" : false,
+      "destination" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "destination-negate" : false,
+      "service" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "service-negate" : false,
+      "vpn" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "action" : "x0000001-0000-4000-8000-000000000001",
+      "track" : { "type" : "t0000000-0000-4000-8000-000000000001", "per-session" : false, "per-connection" : false, "accounting" : false, "alert" : "none" },
+      "time" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "install-on" : [ "o0000099-0000-4000-8000-000000000001" ],
+      "comments" : "temporário"
+    }, {
+      "uid" : "r0000006-0000-4000-8000-000000000001",
+      "name" : "Saída da LAN",
+      "type" : "access-rule",
+      "rule-number" : 6,
+      "enabled" : true,
+      "source" : [ "o0000010-0000-4000-8000-000000000002" ],
+      "source-negate" : false,
+      "destination" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "destination-negate" : false,
+      "service" : [ "s0000080-0000-4000-8000-000000000001", "s0000443-0000-4000-8000-000000000001", "s0000053-0000-4000-8000-000000000001" ],
+      "service-negate" : false,
+      "vpn" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "action" : "x0000001-0000-4000-8000-000000000001",
+      "track" : { "type" : "t0000001-0000-4000-8000-000000000001", "per-session" : false, "per-connection" : true, "accounting" : false, "alert" : "none" },
+      "time" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "install-on" : [ "o0000099-0000-4000-8000-000000000001" ],
+      "comments" : ""
+    }, {
+      "uid" : "r0000007-0000-4000-8000-000000000001",
+      "name" : "Cleanup rule",
+      "type" : "access-rule",
+      "rule-number" : 7,
+      "enabled" : true,
+      "source" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "source-negate" : false,
+      "destination" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "destination-negate" : false,
+      "service" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "service-negate" : false,
+      "vpn" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "action" : "x0000002-0000-4000-8000-000000000001",
+      "track" : { "type" : "t0000000-0000-4000-8000-000000000001", "per-session" : false, "per-connection" : false, "accounting" : false, "alert" : "none" },
+      "time" : [ "o0000000-0000-4000-8000-000000000001" ],
+      "install-on" : [ "o0000099-0000-4000-8000-000000000001" ],
+      "comments" : ""
+    } ]
+  } ],
+  "objects-dictionary" : [ {
+    "uid" : "o0000000-0000-4000-8000-000000000001",
+    "name" : "Any",
+    "type" : "CpmiAnyObject"
+  }, {
+    "uid" : "o0000099-0000-4000-8000-000000000001",
+    "name" : "Policy Targets",
+    "type" : "Global"
+  }, {
+    "uid" : "o0000010-0000-4000-8000-000000000001",
+    "name" : "net-ti",
+    "type" : "network",
+    "subnet4" : "10.10.0.0",
+    "mask-length4" : 26
+  }, {
+    "uid" : "o0000010-0000-4000-8000-000000000002",
+    "name" : "net-lan",
+    "type" : "network",
+    "subnet4" : "10.10.0.0",
+    "mask-length4" : 24
+  }, {
+    "uid" : "o0000020-0000-4000-8000-000000000001",
+    "name" : "gw-matriz",
+    "type" : "simple-gateway",
+    "ipv4-address" : "203.0.113.10"
+  }, {
+    "uid" : "o0000030-0000-4000-8000-000000000001",
+    "name" : "srv-web",
+    "type" : "host",
+    "ipv4-address" : "172.16.50.10"
+  }, {
+    "uid" : "o0000040-0000-4000-8000-000000000001",
+    "name" : "srv-arquivos",
+    "type" : "host",
+    "ipv4-address" : "10.10.0.20"
+  }, {
+    "uid" : "s0000022-0000-4000-8000-000000000001",
+    "name" : "ssh",
+    "type" : "service-tcp",
+    "port" : "22"
+  }, {
+    "uid" : "s0000080-0000-4000-8000-000000000001",
+    "name" : "http",
+    "type" : "service-tcp",
+    "port" : "80"
+  }, {
+    "uid" : "s0000443-0000-4000-8000-000000000001",
+    "name" : "https",
+    "type" : "service-tcp",
+    "port" : "443"
+  }, {
+    "uid" : "s0000053-0000-4000-8000-000000000001",
+    "name" : "domain-udp",
+    "type" : "service-udp",
+    "port" : "53"
+  }, {
+    "uid" : "s0003389-0000-4000-8000-000000000001",
+    "name" : "Remote_Desktop_Protocol",
+    "type" : "service-tcp",
+    "port" : "3389"
+  }, {
+    "uid" : "v0000001-0000-4000-8000-000000000001",
+    "name" : "RemoteAccess",
+    "type" : "vpn-community-remote-access"
+  }, {
+    "uid" : "x0000001-0000-4000-8000-000000000001",
+    "name" : "Accept",
+    "type" : "RulebaseAction"
+  }, {
+    "uid" : "x0000002-0000-4000-8000-000000000001",
+    "name" : "Drop",
+    "type" : "RulebaseAction"
+  }, {
+    "uid" : "t0000000-0000-4000-8000-000000000001",
+    "name" : "None",
+    "type" : "Track"
+  }, {
+    "uid" : "t0000001-0000-4000-8000-000000000001",
+    "name" : "Log",
+    "type" : "Track"
+  } ],
+  "from" : 1,
+  "to" : 7,
+  "total" : 7
+}

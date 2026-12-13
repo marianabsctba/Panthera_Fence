@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Panthera Fence</title>
-<meta name="description" content="Abra a configuração do seu MikroTik, FortiGate, pfSense ou Sophos e veja o que está aberto para a internet, a linha do problema e o comando que corrige.">
+<meta name="description" content="Firewall configuration auditor in the browser: MikroTik, FortiGate, pfSense, OPNsense, Sophos, Check Point, Palo Alto and Cisco ASA. Auditor de configuração de firewall no navegador.">
 <meta name="theme-color" content="#0a0a0b">
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilo.css">
@@ -14,69 +14,67 @@
 <body>
 <header class="topo">
   <span class="marca">PANTHERA</span>
-  <button id="outro" class="link" hidden>Analisar outro arquivo</button>
+  <div class="topo-dir">
+    <button id="outro" class="link" data-t="outro" hidden></button>
+    <nav class="linguas" aria-label="Idioma / Language">
+      <button data-lingua="pt">PT</button>
+      <button data-lingua="en">EN</button>
+      <button data-lingua="es">ES</button>
+    </nav>
+  </div>
 </header>
 
 <main>
   <!-- Entrada -->
   <section id="tela-entrada" class="tela">
-    <h1>Fence</h1>
-    <p class="lema">Abra a configuração do seu <b>MikroTik</b>, <b>FortiGate</b>, <b>pfSense</b> ou <b>Sophos</b> e veja o que está aberto para a internet, a linha exata do problema e o comando que corrige.</p>
+    <h1 data-t="titulo"></h1>
+    <p class="lema" data-t-html="lema_html"></p>
 
     <label id="soltar" class="soltar" for="arquivo">
-      <input id="arquivo" type="file" class="oculto" accept=".rsc,.conf,.txt,.xml,.tar,.gz,.tgz,.cfg">
-      <span class="soltar-titulo">Solte o arquivo aqui</span>
-      <span class="soltar-sub">ou clique para escolher</span>
+      <input id="arquivo" type="file" class="oculto" multiple accept=".rsc,.conf,.txt,.xml,.tar,.gz,.tgz,.cfg,.json,.log">
+      <span class="soltar-titulo" data-t="soltarTitulo"></span>
+      <span class="soltar-sub" data-t="soltarSub"></span>
     </label>
     <p id="erro" class="erro" role="alert"></p>
 
     <div class="alternativas">
-      <button id="abrir-colar" class="botao-sec">Colar o texto</button>
-      <span class="ou">ou veja um exemplo:</span>
+      <button id="abrir-colar" class="botao-sec" data-t="colar"></button>
+      <span class="ou" data-t="ouExemplo"></span>
       <span id="exemplos" class="exemplos"></span>
     </div>
 
     <div id="colar" class="colar" hidden>
-      <textarea id="texto" spellcheck="false" placeholder="Cole aqui a saída do /export, o backup do FortiGate ou o XML"></textarea>
-      <button id="analisar-texto" class="botao">Analisar</button>
+      <textarea id="texto" spellcheck="false" data-t-placeholder="placeholderTexto"></textarea>
+      <button id="analisar-texto" class="botao" data-t="analisar"></button>
     </div>
 
-    <p class="privado">O arquivo é lido aqui mesmo, no seu navegador. Nada é enviado para lugar nenhum.</p>
+    <p class="privado" data-t="privado"></p>
 
     <details class="como">
-      <summary>Como tirar o arquivo de cada equipamento</summary>
-      <dl>
-        <dt>MikroTik</dt>
-        <dd>No terminal: <code>/export file=config</code>. Depois baixe o <code>config.rsc</code> em Files. O RouterOS 7 já tira as senhas da exportação.</dd>
-        <dt>FortiGate</dt>
-        <dd>Menu do administrador (canto superior direito) &gt; Configuration &gt; Backup &gt; Local PC, <b>sem</b> marcar cifra.</dd>
-        <dt>pfSense</dt>
-        <dd>Diagnostics &gt; Backup &amp; Restore &gt; Download configuration as XML, <b>sem</b> marcar "Encrypt this configuration file".</dd>
-        <dt>Sophos Firewall</dt>
-        <dd>Backup &amp; firmware &gt; Import export &gt; Export full configuration. Pode abrir o <code>.tar</code> direto.</dd>
-      </dl>
+      <summary data-t="comoTitulo"></summary>
+      <dl id="como"></dl>
     </details>
   </section>
 
   <!-- Resultado -->
   <section id="tela-resultado" class="tela" hidden>
     <div class="cabeca">
-      <div class="nota" id="nota"><b></b><span>de 100</span></div>
+      <div class="nota" id="nota"><b></b><span data-t="nota"></span></div>
       <div class="equip">
         <p class="fabricante" id="fabricante"></p>
         <h2 id="nome-equip"></h2>
         <p class="detalhe" id="detalhe"></p>
         <div class="acoes">
-          <button id="baixar" class="botao-sec">Baixar relatório</button>
-          <button id="imprimir" class="botao-sec">Imprimir ou salvar em PDF</button>
+          <button id="baixar" class="botao-sec" data-t="baixar"></button>
+          <button id="imprimir" class="botao-sec" data-t="imprimir"></button>
         </div>
       </div>
     </div>
 
     <nav class="abas" role="tablist">
-      <button role="tab" data-aba="achados" aria-selected="true">Achados</button>
-      <button role="tab" data-aba="simular" aria-selected="false">Simular pacote</button>
-      <button role="tab" data-aba="regras" aria-selected="false">Regras</button>
+      <button role="tab" data-aba="achados" aria-selected="true" data-t="abaAchados"></button>
+      <button role="tab" data-aba="simular" aria-selected="false" data-t="abaSimular"></button>
+      <button role="tab" data-aba="regras" aria-selected="false" data-t="abaRegras"></button>
     </nav>
 
     <div id="aba-achados" class="aba">
@@ -85,19 +83,19 @@
     </div>
 
     <div id="aba-simular" class="aba" hidden>
-      <p class="explica">Monte um pacote e veja se o equipamento deixa passar, e por qual regra.</p>
+      <p class="explica" data-t="explica"></p>
       <form id="form-simular" class="simular" autocomplete="off">
-        <label>Chega por<select id="sim-entrada"></select></label>
-        <label>Origem<input id="sim-origem" value="203.0.113.77" spellcheck="false"></label>
-        <label>Destino
+        <label><span data-t="chegaPor"></span><select id="sim-entrada"></select></label>
+        <label><span data-t="origem"></span><input id="sim-origem" value="203.0.113.77" spellcheck="false"></label>
+        <label><span data-t="destino"></span>
           <span class="destino">
-            <select id="sim-tipo"><option value="equipamento">o próprio equipamento</option><option value="ip">o endereço</option></select>
+            <select id="sim-tipo"><option value="equipamento" data-t="proprioEquip"></option><option value="ip" data-t="oEndereco"></option></select>
             <input id="sim-destino" placeholder="192.168.1.20" spellcheck="false" hidden>
           </span>
         </label>
-        <label>Protocolo<select id="sim-protocolo"><option>tcp</option><option>udp</option><option>icmp</option></select></label>
-        <label>Porta<input id="sim-porta" type="number" min="1" max="65535" value="3389"></label>
-        <button class="botao">Simular</button>
+        <label><span data-t="protocolo"></span><select id="sim-protocolo"><option>tcp</option><option>udp</option><option>icmp</option></select></label>
+        <label><span data-t="porta"></span><input id="sim-porta" type="number" min="1" max="65535" value="3389"></label>
+        <button class="botao" data-t="simular"></button>
       </form>
       <div class="atalhos" id="atalhos"></div>
       <div id="sim-resultado" class="sim-resultado" hidden></div>
@@ -111,7 +109,7 @@
 
 <footer class="rodape">
   <div class="assinatura">Powered by<b>Mariana BS</b></div>
-  <a href="https://github.com/marianabsctba/Panthera_Fence" rel="noopener">código aberto</a>
+  <a href="https://github.com/marianabsctba/Panthera_Fence" rel="noopener" data-t="codigo"></a>
 </footer>
 </body>
 </html>
